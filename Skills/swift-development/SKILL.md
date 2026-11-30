@@ -9,17 +9,6 @@ description: You MUST activate this skill when working on Swift projects
 
 Apply modern Swift development best practices focusing on Swift 6+ features, concurrency safety, API design principles, and code quality guidelines for iOS and macOS projects targeting macOS 15.7+.
 
-## When to Use This Skill
-
-Use this skill when:
-- Writing new Swift code for iOS or macOS applications
-- Reviewing Swift code for correctness, safety, and style
-- Implementing Swift concurrency features (async/await, actors, MainActor)
-- Designing Swift APIs and public interfaces
-- Migrating code from Swift 5 to Swift 6
-- Addressing concurrency warnings, data race issues, or compiler errors related to Sendable/isolation
-- Working with modern Swift language features introduced in Swift 6 and 6.2
-
 ## Core Guidelines
 
 ### Fundamental Principles
@@ -232,6 +221,7 @@ if #unavailable(iOS 18, *) {
 - Prefer `count(where:)` over `filter().count`
 - Use `InlineArray` for fixed-size, performance-critical data
 - Trust compiler's concurrency flow analysis - avoid unnecessary `Sendable` conformances
+- Avoid unnecessary wake-ups that may cause CPU usage overhead
 
 ## Resources
 
