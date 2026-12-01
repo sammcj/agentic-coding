@@ -1,0 +1,171 @@
+<!doctype html>
+<!-- Storyboard page for demo-recorder. scripts/storyboard.mjs copies this file and fills the window.STORY line;
+     to restyle or extend it, copy it beside the demos, edit the copy and pass it as TEMPLATE. -->
+<html lang="en"><head><meta charset="utf-8"><title>Storyboard</title>
+<style>
+  :root { --bg: #111317; --panel: #1b1e24; --line: #2e323b; --text: #eceef2; --muted: #9aa0ab; --accent: #e5484d; --ok: #4fb477; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 10px 24px; }
+  .bar { display: flex; align-items: center; gap: 16px; }
+  .bar h1 { font-size: 16px; font-weight: 600; }
+  .clock { font-variant-numeric: tabular-nums; color: var(--ok); font-weight: 600; } .clock.over { color: var(--accent); }
+  .hint { color: var(--muted); font-size: 13px; margin-left: auto; }
+  button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  .nav { display: flex; gap: 4px; margin-top: 10px; }
+  .nav button { text-align: left; padding: 5px 9px; font-size: 13px; min-width: 4.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .nav button b { color: var(--text); font-weight: 600; margin-right: 5px; }
+  .nav button.on { border-color: var(--accent); background: #2a1719; color: var(--text); }
+  .step { margin: 0 auto; padding: 16px 24px 40px; }
+  .frame { position: relative; width: 100%; overflow: hidden; border-radius: 8px; background: #fff; cursor: pointer; }
+  /* Shots ignore the pointer so a click on the frame steps forward and the arrow keys never lose focus to a page. */
+  .frame iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .frame .none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8%; background: var(--panel); color: var(--muted); font-size: 1.3em; border: 2px dashed var(--line); border-radius: 8px; }
+  .sub { text-align: center; font-size: 21px; line-height: 1.4; padding: 14px 6% 6px; min-height: 104px; }
+  .sub.silent { color: var(--muted); font-style: italic; }
+  .under { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 8px; }
+  .meta { color: var(--muted); font-size: 14px; } .meta b { color: var(--text); font-weight: 600; font-size: 16px; display: block; margin-bottom: 2px; }
+  textarea { width: 100%; min-height: 70px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; color: var(--text); font: inherit; font-size: 14px; padding: 8px 10px; resize: vertical; }
+  textarea::placeholder { color: #6b7280; }
+  .all { max-width: 1700px; margin: 0 auto; padding: 8px 24px 60px; display: none; }
+  body.overview .all { display: block; } body.overview .step { display: none; }
+  .beat { border-top: 1px solid var(--line); padding: 18px 0; }
+  .beat h2 { font-size: 18px; font-weight: 600; margin-bottom: 4px; } .beat h2 span { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 10px; }
+  .beat .on-screen { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 12px; }
+  .shots .none { font-size: 0.9em; }
+  .shots p { font-size: 15px; margin-top: 8px; }
+  .shots p.silent { color: var(--muted); font-style: italic; }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 18px; width: 640px; }
+  dialog textarea { min-height: 260px; margin: 10px 0; }
+  .empty { padding: 60px 24px; color: var(--muted); }
+</style></head>
+<body>
+<header>
+  <div class="bar">
+    <h1 id="title">Storyboard</h1>
+    <span class="clock" id="clock"></span>
+    <button id="mode"></button>
+    <button id="copy">Copy my notes</button>
+    <span class="hint">Left and right arrows step shots, up and down change beat, O toggles the overview</span>
+  </div>
+  <div class="nav" id="nav"></div>
+</header>
+<div class="step">
+  <div class="frame" id="frame"></div>
+  <div class="sub" id="sub"></div>
+  <div class="under">
+    <div class="meta" id="meta"></div>
+    <textarea id="note" placeholder="Notes on this beat. They stay in this browser until you copy them."></textarea>
+  </div>
+</div>
+<div class="all" id="all"></div>
+<dialog id="dlg"><b>Notes</b><textarea id="dump" readonly></textarea><button id="close">Close</button></dialog>
+<script>
+window.STORY = null; // storyboard.mjs replaces this line with the story: { title, wps, tail, silent, cap, width, height, beats: [{ file, title, onScreen, shots: [{ kind: "page" | "image" | "none", src, note, text }] }] }
+</script>
+<script>
+var S = window.STORY, $ = function (id) { return document.getElementById(id); };
+if (!S) document.body.innerHTML = '<p class="empty">This is the empty template. Build a storyboard with scripts/storyboard.mjs.</p>';
+var beats = S ? S.beats : [];
+var words = function (t) { return t ? t.trim().split(/\s+/).length : 0; };
+var beatWords = function (b) { return b.shots.reduce(function (n, s) { return n + words(s.text); }, 0); };
+var beatSecs = function (b) { return beatWords(b) ? beatWords(b) / S.wps + S.tail : S.silent; };
+var mmss = function (s) { s = Math.round(s); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); };
+var esc = function (t) { return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
+var store = "storyboard-notes:" + (S ? S.title : "");
+var notes = JSON.parse(localStorage.getItem(store) || "{}");
+var noteKey = function (i) { return beats[i].file + "#" + beats[i].title; };
+var at = { b: 0, s: 0 }, overview = false, shown = "";
+
+var shotHtml = function (s) {
+  if (s.kind === "image") return '<img alt="" src="' + esc(s.src) + '">';
+  if (s.kind === "page") return '<iframe title="shot" style="width:' + S.width + "px;height:" + S.height + 'px" src="' + esc(s.src) + '"></iframe>';
+  return '<div class="none">' + esc(s.note) + "</div>";
+};
+var fitAll = function () {
+  // The step frame is capped so the frame, the subtitle and the notes fit one screen.
+  var w = Math.min(document.body.clientWidth - 48, (window.innerHeight - 330) * S.width / S.height);
+  document.querySelector(".step").style.maxWidth = Math.max(640, w) + 48 + "px";
+  var frames = document.querySelectorAll(".frame");
+  for (var i = 0; i < frames.length; i++) {
+    frames[i].style.aspectRatio = S.width + " / " + S.height;
+    var f = frames[i].querySelector("iframe");
+    if (f) f.style.transform = "scale(" + frames[i].clientWidth / S.width + ")";
+  }
+};
+var show = function () {
+  var b = beats[at.b], s = b.shots[at.s];
+  document.body.classList.toggle("overview", overview);
+  $("mode").textContent = overview ? "Step through" : "Overview";
+  var btns = $("nav").children;
+  for (var i = 0; i < btns.length; i++) btns[i].className = !overview && i === at.b ? "on" : "";
+  history.replaceState(null, "", overview ? "#all" : "#" + (at.b + 1) + "." + (at.s + 1));
+  if (overview) { fitAll(); return; }
+  var html = shotHtml(s);
+  if (html !== shown) { $("frame").innerHTML = html; shown = html; }
+  $("sub").textContent = s.text || (beatWords(b) ? "" : "Silent, about " + S.silent + " seconds");
+  $("sub").className = "sub" + (s.text ? "" : " silent");
+  $("meta").innerHTML = "<b>Beat " + (at.b + 1) + " of " + beats.length + ": " + esc(b.title) + ", shot " + (at.s + 1) + " of " + b.shots.length + "</b>About " +
+    mmss(beatSecs(b)) + " for this beat, " + beatWords(b) + " words." + (b.onScreen ? " On screen: " + esc(b.onScreen) : "") + "<br>Narration file: " + esc(b.file);
+  $("note").value = notes[noteKey(at.b)] || "";
+  fitAll();
+};
+var move = function (d) {
+  var s = at.s + d, b = at.b;
+  if (s < 0) { if (!b) return; b--; s = beats[b].shots.length - 1; }
+  else if (s >= beats[b].shots.length) { if (b === beats.length - 1) return; b++; s = 0; }
+  at = { b: b, s: s }; show();
+};
+var jump = function (b, s) { if (b < 0 || b >= beats.length) return; at = { b: b, s: s || 0 }; overview = false; show(); window.scrollTo(0, 0); };
+var save = function (i, v) { if (v.trim()) notes[noteKey(i)] = v; else delete notes[noteKey(i)]; localStorage.setItem(store, JSON.stringify(notes)); };
+
+if (S) {
+  document.title = S.title;
+  $("title").textContent = S.title;
+  var total = beats.reduce(function (n, b) { return n + beatSecs(b); }, 0);
+  $("clock").textContent = "Estimated " + mmss(total) + (S.cap ? " of " + mmss(S.cap) : "") + ", " + beats.reduce(function (n, b) { return n + beatWords(b); }, 0) + " words";
+  if (S.cap && total > S.cap) $("clock").className = "clock over";
+  $("nav").innerHTML = beats.map(function (b, i) {
+    return '<button data-b="' + i + '" style="flex:' + beatSecs(b).toFixed(1) + '"><b>' + (i + 1) + "</b>" + esc(b.title) + " " + mmss(beatSecs(b)) + "</button>";
+  }).join("");
+  $("all").innerHTML = beats.map(function (b, i) {
+    return '<div class="beat"><h2>' + (i + 1) + ". " + esc(b.title) + "<span>about " + mmss(beatSecs(b)) + ", " + beatWords(b) + " words, " + esc(b.file) + "</span></h2>" +
+      (b.onScreen ? '<div class="on-screen">On screen: ' + esc(b.onScreen) + "</div>" : "") + '<div class="shots">' + b.shots.map(function (s, j) {
+        return '<div><div class="frame" data-b="' + i + '" data-s="' + j + '">' + shotHtml(s) + '</div><p class="' + (s.text ? "" : "silent") + '">' + (s.text ? esc(s.text) : "No narration on this shot") + "</p></div>";
+      }).join("") + '</div><textarea data-b="' + i + '" placeholder="Notes on this beat">' + esc(notes[noteKey(i)]) + "</textarea></div>";
+  }).join("");
+
+  $("nav").onclick = function (e) { var t = e.target.closest("button"); if (t) jump(+t.dataset.b); };
+  $("frame").onclick = function () { move(1); };
+  $("all").onclick = function (e) { var f = e.target.closest(".frame"); if (f) jump(+f.dataset.b, +f.dataset.s); };
+  $("all").oninput = function (e) { if (e.target.dataset.b) save(+e.target.dataset.b, e.target.value); };
+  $("note").oninput = function () { save(at.b, $("note").value); };
+  $("mode").onclick = function () { overview = !overview; show(); };
+  $("copy").onclick = function () {
+    var text = beats.map(function (b, i) { return notes[noteKey(i)] ? "Beat " + (i + 1) + " " + b.title + " (" + b.file + "): " + notes[noteKey(i)].trim() : ""; }).filter(Boolean).join("\n\n") || "No notes yet.";
+    $("dump").value = text; $("dlg").showModal(); $("dump").select();
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { $("copy").textContent = "Copied"; setTimeout(function () { $("copy").textContent = "Copy my notes"; }, 1500); }, function () {});
+  };
+  $("close").onclick = function () { $("dlg").close(); };
+  document.onkeydown = function (e) {
+    if (/TEXTAREA|INPUT/.test(e.target.tagName) || $("dlg").open) return;
+    if (e.key === "o" || e.key === "O") { overview = !overview; show(); return; }
+    if (overview) return;
+    if (e.key === "ArrowRight" || e.key === " ") move(1);
+    else if (e.key === "ArrowLeft") move(-1);
+    else if (e.key === "ArrowDown") jump(at.b + 1);
+    else if (e.key === "ArrowUp") jump(at.b - 1);
+    else return;
+    e.preventDefault();
+  };
+  window.onresize = fitAll;
+  var h = location.hash.slice(1);
+  if (h === "all") overview = true;
+  else if (/^\d+\.\d+$/.test(h)) { var p = h.split("."); if (beats[p[0] - 1] && beats[p[0] - 1].shots[p[1] - 1]) at = { b: p[0] - 1, s: p[1] - 1 }; }
+  show();
+}
+</script>
+</body></html>

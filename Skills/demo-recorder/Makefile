@@ -1,6 +1,6 @@
 # Run from anywhere with: make -f <skill-dir>/Makefile <target> DEMO=path/to/demo.mjs
 # Outputs land in OUT (default ~/Downloads/demo-recorder/<demo name>, or <demo name>-<TAKE>).
-.PHONY: help install need-demo need-demos record encode narrate voices fit fitted dub demo each join check
+.PHONY: help install need-demo need-demos storyboard record encode narrate voices fit fitted dub demo each join check
 
 SKILL := $(patsubst %/,%,$(dir $(realpath $(lastword $(MAKEFILE_LIST)))))
 S := $(SKILL)/scripts
@@ -16,9 +16,15 @@ AUDIO ?= $(OUT)/audio
 PARTS = $(sort $(wildcard $(DEMOS)))
 CUT ?= demo-dubbed.mp4
 JOINED ?= $(ROOT)/joined$(SUFFIX).mp4
+# storyboard: the narration scripts to lay out, named by DEMOS (several) or DEMO (one); a .mjs and its .md name the same script.
+BOARD = $(sort $(addsuffix .md,$(basename $(if $(DEMOS),$(PARTS),$(DEMO)))))
+STORYBOARD ?= $(dir $(firstword $(BOARD)))storyboard.html
+# PREVIEWS=1 saves a picture of each storyboard screen here; any other value is the directory to use.
+PREVIEW_DIR = $(if $(filter 1,$(PREVIEWS)),$(ROOT)/storyboard-previews$(SUFFIX),$(PREVIEWS))
 
 help:
 	@echo "make install                 install Playwright and its Chromium into the skill"
+	@echo "make storyboard DEMOS='demos/*.md'   click-through page of every section's screens and narration, for review (or DEMO=x.mjs); PREVIEWS=1 also saves a PNG of each screen"
 	@echo "make demo DEMO=x.mjs         record, encode, narrate and dub into OUT (default $(ROOT)/<name>)"
 	@echo "make record DEMO=x.mjs       record only: frames/, frames.ffconcat, scenes.json"
 	@echo "make encode DEMO=x.mjs       encode only: demo.mp4, timings.tsv, stills/"
@@ -30,7 +36,7 @@ help:
 	@echo "make each DO='record encode' DEMOS='demos/*.mjs'   run targets for every demo in turn"
 	@echo "make join DEMOS='demos/*.mjs'   join each demo's CUT (default demo-dubbed.mp4) into JOINED (default $(ROOT)/joined.mp4)"
 	@echo "TAKE=<label> on any target keeps a second cut apart in $(ROOT)/<name>-<label>, e.g. one per voice"
-	@echo "Example demo: $(SKILL)/assets/examples/openspeccer.mjs; narrate takes VOICE, ENGINE etc, see $(S)/narrate.sh --help"
+	@echo "Example demo: $(SKILL)/assets/examples/openspeccer.mjs; narrate takes VOICE, ENGINE etc, see $(S)/narrate.sh --help; storyboard takes CAP, WPS etc, see $(S)/storyboard.mjs --help"
 
 install:
 	cd "$(SKILL)" && npm install && npx playwright install chromium
@@ -40,6 +46,11 @@ need-demo:
 
 need-demos:
 	@[ -n "$(PARTS)" ] || { echo "set DEMOS to the demo scripts, e.g. DEMOS='demos/*.mjs'" >&2; exit 1; }
+
+storyboard:
+	@[ -n "$(BOARD)" ] || { echo "set DEMO=path/to/demo.mjs or DEMOS='demos/*.md'" >&2; exit 1; }
+	@[ -z "$(PREVIEWS)" ] || [ -d "$(SKILL)/node_modules/playwright" ] || $(SELF) install
+	ROOT="$(ROOT)" TAKE="$(TAKE)" PREVIEWS="$(PREVIEW_DIR)" node "$(S)/storyboard.mjs" "$(STORYBOARD)" $(foreach s,$(BOARD),"$(s)")
 
 record: need-demo
 	@[ -d "$(SKILL)/node_modules/playwright" ] || $(SELF) install
@@ -78,4 +89,4 @@ join: need-demos
 
 check:
 	shellcheck "$(S)"/*.sh
-	node --check "$(S)/record.mjs" && node --check "$(S)/fit.mjs" && node --check "$(S)/lib/recorder.mjs"
+	node --check "$(S)/record.mjs" && node --check "$(S)/fit.mjs" && node --check "$(S)/storyboard.mjs" && node --check "$(S)/lib/recorder.mjs"

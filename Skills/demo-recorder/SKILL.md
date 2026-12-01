@@ -1,8 +1,8 @@
 ---
 name: demo-recorder
-description: Use when the user wants a scripted screen-recording demo video of a web app, a narration script or text-to-speech voice-over for one, or a dubbed cut.
+description: Use when the user wants a scripted screen-recording demo video of a web app, a storyboard, narration script or text-to-speech voice-over for one, or a dubbed cut.
 metadata:
-  version: 2026-11-18
+  version: 2026-12-01
 ---
 
 Drives headless Chromium through a scripted walkthrough, encodes a silent 3K 60fps `demo.mp4`, then optionally voices the narration with Cloney, fits the recording to the voice and dubs it on. Below, `$M` means `make -f <this-skill-dir>/Makefile` and `<out>` means `~/Downloads/demo-recorder/<demo>/`; run `$M` from the directory holding `demos/`. `$M help` lists the targets and variables; each script in `scripts/` takes `--help`.
@@ -16,10 +16,22 @@ Drives headless Chromium through a scripted walkthrough, encodes a silent 3K 60f
 5. Write `demos/<demo>.md`: one `## N. Title` section per scene in recording order, an `_On screen: ..._` note, then the spoken text (example: `assets/examples/openspeccer.md`). Each sentence describes what is on screen while it is spoken. A section with no spoken text is a silent scene.
 6. Run `$M record encode DEMO=demos/<demo>.mjs`. Done when `<out>/timings.tsv` lists every scene and you have viewed every image in `<out>/stills/`.
 7. Fix what the stills show (missed click, wrong tab, personal paths via `options.hide`), then repeat step 6.
-8. Spell-check the narration, show the user its full text and get their approval. Done when they approve. Audio renders are slow and a reworded section re-renders, so no audio is rendered before this.
+8. Spell-check the narration, run `$M storyboard DEMO=demos/<demo>.mjs` and give the user the page it prints, which shows each scene's still with its narration as subtitles. Done when they approve the screens and the narration. Audio renders are slow and a reworded section re-renders, so no audio is rendered before this.
 9. Ask which Cloney character and engine to use (offer `$M voices`; defaults are in `scripts/narrate.sh --help`), unless the user records clips themselves as `N.wav` in `<out>/audio/`. If a `cloney` skill is available, activate it first; otherwise `cloney --help` covers the CLI.
 10. Run `$M fitted DEMO=demos/<demo>.mjs VOICE=<character> ENGINE=<engine>`. It renders the clips, scales each scene's `h.wait` pauses so the scene ends just after its clip, records again and dubs. Done when the narrate table has no FAILED row, the fit table has no note asking for more or fewer actions, and the dub table has no "runs past scene" and no `(no clip)` row other than silent scenes.
 11. View the new images in `<out>/stills/`, then report `<out>/demo-dubbed.mp4`.
+
+## Storyboard first
+
+When the story or the screens are unsettled (a pitch, mocked screens, several segments), get a storyboard approved before writing any `.mjs`:
+
+1. Write the `.md` scripts, and each screen as a local HTML page with one URL per state (`page.html?step=2`); storyboard shots cannot be clicked.
+2. Under each section's `_On screen:_` note add `_Shots: ../mocks/page.html, ../mocks/page.html?step=2_`, and write one paragraph of narration per shot.
+3. Run `$M storyboard DEMOS='demos/*.md' CAP=<target seconds> PREVIEWS=1` unsandboxed. Done when it reports no missing shot, the estimate is under the cap, and you have viewed every PNG in the previews folder it prints.
+4. Fix what the previews show, then give the user the page path. They step through with the arrow keys, type notes per beat and paste back what "Copy my notes" gives them.
+5. Apply their notes and rebuild. Done when they approve; then continue the workflow at step 2, opening the same pages in the demo.
+
+`scripts/storyboard.mjs --help` lists where shots come from and the estimate's settings. To change the page itself, copy `assets/storyboard.html` beside the demos, edit the copy and pass it as `TEMPLATE`.
 
 ## Longer videos and more voices
 
@@ -41,5 +53,6 @@ Drives headless Chromium through a scripted walkthrough, encodes a silent 3K 60f
 - The cursor is an injected overlay that only moves on mouse events; `h.moveTo` onto whatever the narration names. `h.cursor(false)` hides it on a slide.
 - Small app text: `h.zoom(1.25)` after the page loads enlarges that page and keeps the cursor aligned.
 - Title cards, slides and mocked screens are local HTML files opened with `h.page.goto` on a `file://` URL. Wait for the first screen to load before the first `h.scene`: the video opens on that frame, which is also its share preview.
+- A full-page screenshot of the storyboard shows frames below the fold blank, because Chromium paints a frame only once it is in view; use `PREVIEWS=1` or scroll to the beat first.
 - Keep spaces out of the `DEMO` path; make splits it and mangles the output folder name.
 - `<out>/frames/` runs to about 800 MB per 90 s; offer to delete it once the cut is final.
