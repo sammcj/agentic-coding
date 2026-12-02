@@ -137,6 +137,18 @@ def referenced_md_files(skill_dir: Path) -> list[Path]:
     return sorted(seen)
 
 
+def skill_md_files(skill_dir: Path) -> list[Path]:
+    """referenced_md_files limited to the skill directory.
+
+    A reference that resolves outside it (../shared.md, an absolute path) does not ship with the skill, so it must
+    not count toward the budget or prose findings. Loader checks take the unfiltered walk so they can still flag it.
+    SKILL.md is always kept, even when symlinked from elsewhere.
+    """
+    root = Path(skill_dir).resolve()
+    manifest = (root / "SKILL.md").resolve()
+    return [p for p in referenced_md_files(root) if p == manifest or p.is_relative_to(root)]
+
+
 def estimate_tokens(text: str) -> int:
     """Estimate tokens for a string via the calibrated chars/N heuristic."""
     return round(len(text) / CHARS_PER_TOKEN)
@@ -185,7 +197,7 @@ def _budget(skill_dir: Path, use_tiktoken: bool = False) -> tuple[list[str], str
     skill_md = skill_root / "SKILL.md"
     per_file = {
         f: count(f.read_text(encoding="utf-8-sig", errors="ignore"))
-        for f in referenced_md_files(skill_dir)
+        for f in skill_md_files(skill_dir)
     }
     main = per_file.get(skill_md, 0)
     refs = {f: n for f, n in per_file.items() if f != skill_md}
@@ -379,7 +391,7 @@ def _structure(skill_dir: Path) -> tuple[int | None, list, list, list, list, lis
     dense: list[tuple[int, str, int, int, str, int, int, bool]] = []
     wrapped: list[tuple[int, str, int, int, str]] = []  # (lines, rel path, first line, last line, opening words)
     skill_root = Path(skill_dir).resolve()
-    for path in referenced_md_files(skill_dir):
+    for path in skill_md_files(skill_dir):
         text = path.read_text(encoding="utf-8-sig", errors="ignore")
         match = _FRONTMATTER_RE.match(text)
         body = text[match.end():] if match else text
@@ -622,7 +634,7 @@ def _invisible(skill_dir: Path) -> list[tuple[str, int, int, int, str]]:
     (relative path, 1-based line, start column, end column, name) per character, in file order."""
     found: list[tuple[str, int, int, int, str]] = []
     skill_root = Path(skill_dir).resolve()
-    for path in referenced_md_files(skill_dir):
+    for path in skill_md_files(skill_dir):
         rel = path.relative_to(skill_root) if path.is_relative_to(skill_root) else path
         raw = path.read_bytes()
         # utf-8-sig strips a leading BOM, which is where one lands and what breaks a frontmatter parser, so it is
@@ -666,7 +678,7 @@ def _redundant_sections(skill_dir: Path) -> list[tuple[int, str, int, int, str]]
     """
     found: list[tuple[int, str, int, int, str]] = []
     skill_root = Path(skill_dir).resolve()
-    for path in referenced_md_files(skill_dir):
+    for path in skill_md_files(skill_dir):
         text = path.read_text(encoding="utf-8-sig", errors="ignore")
         match = _FRONTMATTER_RE.match(text)
         body = text[match.end():] if match else text
@@ -715,7 +727,7 @@ def _prose_tables(skill_dir: Path) -> list[tuple[int, str, int, int, str]]:
     found: list[tuple[int, str, int, int, str]] = []
     skill_root = Path(skill_dir).resolve()
     rule_row = re.compile(r"^[|\s:-]+$")
-    for path in referenced_md_files(skill_dir):
+    for path in skill_md_files(skill_dir):
         text = path.read_text(encoding="utf-8-sig", errors="ignore")
         match = _FRONTMATTER_RE.match(text)
         body = text[match.end():] if match else text
@@ -803,7 +815,7 @@ def _filler(skill_dir: Path) -> list[tuple[str, str, int, str]]:
     Fenced blocks, inline code, and frontmatter are skipped."""
     found: list[tuple[str, str, int, str]] = []
     skill_root = Path(skill_dir).resolve()
-    for path in referenced_md_files(skill_dir):
+    for path in skill_md_files(skill_dir):
         text = path.read_text(encoding="utf-8-sig", errors="ignore")
         match = _FRONTMATTER_RE.match(text)
         body = text[match.end():] if match else text
@@ -849,7 +861,7 @@ def _bold(skill_dir: Path) -> dict | None:
     spans: list[tuple[str, int, int, int, str]] = []
     words = 0
     skill_root = Path(skill_dir).resolve()
-    for path in referenced_md_files(skill_dir):
+    for path in skill_md_files(skill_dir):
         text = path.read_text(encoding="utf-8-sig", errors="ignore")
         match = _FRONTMATTER_RE.match(text)
         body = text[match.end():] if match else text

@@ -113,14 +113,18 @@ def gauge(load):
             % (pct, marks, ticks, GAUGE_CEILING))
 
 
-def verdict_block(issues, agent_run, spec_skipped):
-    """The one rating that judges every cell, the issues it rests on, and each cell's own standing."""
+def verdict_block(issues, agent_run, spec_skipped, themed=False):
+    """The one rating that judges every cell, the issues it rests on, and each cell's own standing. Under themes the
+    issues shrink to a count per cell: the themes say why, and the cells below list each issue in full."""
     level = overall(issues)
     word, step, _ = LEVELS[level]
     top = [i for i in issues if i.level == level]
     if level == "judge":
         why = ('<div class="rate">%d to judge, none blocking</div>' % len(top) if top
                else '<div class="rate">nothing flagged</div>')
+    elif themed:
+        why = '<div class="rate">%s</div>' % ", ".join(
+            "%d %s" % (n, cell) for cell in CELLS for n in [sum(1 for i in top if i.cell == cell)] if n)
     else:
         why = '<ul class="reasons">%s%s</ul>' % (
             "".join("<li><b>%s</b> %s</li>" % (e(i.cell), e(i.text)) for i in top[:VERDICT_REASONS]),
@@ -129,7 +133,7 @@ def verdict_block(issues, agent_run, spec_skipped):
         why += '<div class="note">Spec checks did not run here. Re-run under uv run before trusting a pass.</div>'
     chips = []
     for cell in CELLS:
-        if cell == "agent" and not agent_run:
+        if cell == "agent review" and not agent_run:
             continue
         mine = [i for i in issues if i.cell == cell]
         fix = sum(1 for i in mine if i.level != "judge")
@@ -283,6 +287,15 @@ def goto_for(where, index_of):
     return anchor(index_of[rel], int(line)) if rel in index_of and line.isdigit() else ""
 
 
+def themes_block(themes):
+    """The reviewing agent's themes, under the verdict at full height: the verdict says whether the skill passes, the
+    themes say why, and the cells under them are the evidence."""
+    if not themes:
+        return ""
+    return ('<section class="cell themes"><h2>Themes</h2><ul>%s</ul></section>\n    '
+            % "".join("<li>%s</li>" % e(t) for t in themes))
+
+
 def agent_block(agent, index_of):
     """The reviewing agent's findings, worst grade first, each row jumping to the line it names."""
     if not agent:
@@ -291,9 +304,12 @@ def agent_block(agent, index_of):
     for a in sorted(agent, key=lambda a: RANK[a.conf]):
         goto = goto_for(a.where, index_of)
         note = "".join(x for x in ("<b>%s</b> " % e(a.cite) if a.cite else "", e(a.fix)) if x)
-        rows.append('<tr class="pick agent %s"%s><td class="n">%s</td><td>%s%s</td><td class="r">%s</td></tr>'
+        # The location sits under the finding rather than in a column of its own: a long path can't wrap, and as a
+        # column it took the width the sentence needed.
+        rows.append('<tr class="pick agent %s"%s><td class="n">%s</td><td>%s%s%s</td></tr>'
                     % (a.conf, ' data-goto="%s"' % goto if goto else "", e(a.grade), e(a.finding),
-                       "<small>%s</small>" % note if note else "", e(a.where)))
+                       '<small class="at">%s</small>' % e(a.where) if a.where else "",
+                       "<small>%s</small>" % note if note else ""))
     return '<div class="scroll"><table>%s</table></div>' % "".join(rows)
 
 
@@ -484,7 +500,7 @@ def mark_line(line, extra=()):
     return "".join(out)
 
 
-def render(skill_dir, against=None, use_tiktoken=False, agent=None):
+def render(skill_dir, against=None, use_tiktoken=False, agent=None, themes=()):
     skill_dir = Path(skill_dir).resolve()
     sized = per_file_tokens(skill_dir, use_tiktoken)
     load = worst_case_load(sized)
@@ -522,7 +538,7 @@ def render(skill_dir, against=None, use_tiktoken=False, agent=None):
 
     extra = ""
     if agent is not None:
-        extra += ('<section class="cell grow"><h2>Agent findings</h2>%s</section>'
+        extra += ('<section class="cell grow"><h2>Agent review</h2>%s</section>'
                   % agent_block(agent, index_of))
     if against is not None:
         extra += ('<section class="cell"><h2>Before and after</h2>%s</section>'
@@ -554,7 +570,7 @@ def render(skill_dir, against=None, use_tiktoken=False, agent=None):
   </header>
   <div class="panel">
     <section class="cell"><h2>Verdict</h2>%(verdict)s</section>
-    <section class="cell"><h2>Token budget</h2>%(budget)s%(files)s</section>
+    %(themes)s    <section class="cell"><h2>Token budget</h2>%(budget)s%(files)s</section>
     %(extra)s
     <section class="cell grow rated"><h2>Structure</h2>%(structure)s</section>
     <section class="cell grow"><h2>Wording and emphasis</h2>%(findings)s</section>
@@ -571,16 +587,17 @@ def render(skill_dir, against=None, use_tiktoken=False, agent=None):
         "css": CSS, "js": JS,
         "strip": strip,
         "when": datetime.datetime.now().astimezone().date().isoformat(),
-        "verdict": verdict_block(issues, agent is not None, spec_skipped),
+        "verdict": verdict_block(issues, agent is not None, spec_skipped, bool(themes)),
         "budget": budget_block(load, sized, advice, ceiling, within_budget),
         "files": files_block(sized, index_of),
         "structure": structure_block(pct, found, rows),
         "findings": findings_block(found),
         "extra": extra,
+        "themes": themes_block(themes),
         "source": marked_source(skill_dir, blobs, long_code, filler, emphasis, dense, invisible,
                                 redundant, desc_span if description else None, tables, desc_words,
                                 rows, wrapped),
-        "brief": e(brief(skill_dir, load, sized, ceiling, within_budget, spec, found, agent, issues)),
+        "brief": e(brief(skill_dir, load, sized, ceiling, within_budget, spec, found, agent, issues, themes)),
     }
 
 
@@ -596,7 +613,8 @@ def main() -> None:
     ap.add_argument("--findings", metavar="JSON",
                     help="the reviewing agent's findings, a JSON array (or - for stdin) of "
                          '{"grade": "spec|primer|judgement", "finding": ..., "where": "path:line", '
-                         '"fix": ..., "cite": ...}; only grade and finding are required')
+                         '"fix": ..., "cite": ...}; only grade and finding are required. To lead the page '
+                         'with themes, pass {"themes": ["..."], "findings": [...]} instead')
     ap.add_argument("-o", "--out", help="output path (default: ~/Downloads, else a temp directory)")
     args = ap.parse_args()
 
@@ -607,10 +625,10 @@ def main() -> None:
         ap.error(f"no SKILL.md in {args.against}")
     if args.tiktoken:
         vs._tiktoken_encoding()
-    agent = None
+    agent, themes = None, []
     if args.findings is not None:
         try:
-            agent = load_agent_findings(args.findings)
+            agent, themes = load_agent_findings(args.findings)
         except (OSError, ValueError) as err:
             ap.error(str(err))
 
@@ -621,7 +639,7 @@ def main() -> None:
     out = Path(args.out) if args.out else (downloads if downloads.is_dir() else Path(tempfile.gettempdir())) / name
     if out.is_dir():
         out = out / name  # -o took a directory: name the file rather than refusing
-    page = render(skill_dir, args.against, args.tiktoken, agent)
+    page = render(skill_dir, args.against, args.tiktoken, agent, themes)
     # A sandboxed agent often sees Downloads but cannot write to it, so the default retries in the temp directory. An
     # explicit -o is the user's choice and is never second-guessed.
     targets = [out] if args.out else [out, Path(tempfile.gettempdir()) / name]

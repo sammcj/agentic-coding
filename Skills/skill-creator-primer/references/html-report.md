@@ -15,11 +15,12 @@ Writes one self-contained HTML file and prints the absolute path.
 
 ## Passing your findings
 
-When you reviewed the skill (see "Reviewing a Skill"), pass your graded findings with `--findings`, a JSON file or `-` for stdin. They get their own cell and brief section, and spec and primer grades fail the verdict:
+When you reviewed the skill (see "Reviewing a Skill"), pass your themes and graded findings with `--findings`, a JSON file or `-` for stdin. Themes sit under the verdict and lead the brief; findings get their own cell and brief section, and spec and primer grades fail the verdict. A bare findings array also works:
 
 ```json
-[{"grade": "primer", "finding": "Prerequisites restate the script's own checks.",
-  "where": "SKILL.md:12", "fix": "Delete the list.", "cite": "Failure Modes: Tool compensation"}]
+{"themes": ["Prose restates what the scripts already check."],
+ "findings": [{"grade": "primer", "finding": "Prerequisites restate the script's own checks.",
+  "where": "SKILL.md:12", "fix": "Delete the list.", "cite": "Failure Modes: Tool compensation"}]}
 ```
 
 - `grade` is `spec`, `primer` or `judgement`; `finding` is one sentence. Both are required.
@@ -28,7 +29,7 @@ When you reviewed the skill (see "Reviewing a Skill"), pass your graded findings
 
 ## What to hand back
 
-Give the user the path and stop; hand it back rather than opening it, since `open` and its equivalents are often sandboxed and a failed launch reads as a failed report. Do not paste the HTML into the conversation, restate the findings it already lists, or walk them through the layout: the page exists so they can read it themselves, and repeating it in chat spends the context the page was meant to save.
+Give the user the path and stop; hand it back rather than opening it, since `open` and its equivalents are often sandboxed and a failed launch reads as a failed report. Do not paste the HTML into the conversation, restate the themes or findings it already lists, or walk them through the layout: the page exists so they can read it themselves, and repeating it in chat spends the context the page was meant to save.
 
 Add one line naming the finding you would fix first, and why. If you passed no findings, add one naming anything the page gets wrong: a false positive, or a blob that earns its length. Mention the Copy brief button once. It puts the findings on the clipboard as text, each with its reason, for pasting into whichever agent is doing the fixing - which is the point of handing over a page rather than a transcript.
 

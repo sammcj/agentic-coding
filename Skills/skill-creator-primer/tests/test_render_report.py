@@ -370,6 +370,7 @@ class BriefTests(unittest.TestCase):
         self.assertTrue(text.startswith("Skill report for fixture."))
         self.assertIn("Load the skill-creator-primer skill", text)
         self.assertIn("Cut words, not behaviour", text)
+        self.assertNotIn("except where", text)
 
     def test_every_finding_kind_carries_its_reason(self):
         text, _ = self.brief_of("# H\n\n" + BLOB + "\n\n" + FENCE + "\n\nA robust plan.\n")
@@ -1085,8 +1086,8 @@ class VerdictTests(unittest.TestCase):
 
     def test_without_findings_there_is_no_agent_cell_or_chip(self):
         page = self.render("# H\n\nShort.\n")
-        self.assertNotIn("<u>agent</u>", page)
-        self.assertNotIn("<h2>Agent findings</h2>", page)
+        self.assertNotIn("<u>agent review</u>", page)
+        self.assertNotIn("<h2>Agent review</h2>", page)
 
     def test_a_too_short_description_needs_work(self):
         # The validator lists it under FACTS; spec_rows used to drop it as a duplicate of a description row that only
@@ -1108,18 +1109,51 @@ class VerdictTests(unittest.TestCase):
 
 
 class AgentFindingTests(unittest.TestCase):
-    def render(self, body, agent):
+    def render(self, body, agent, themes=()):
         patch = unittest.mock.patch.object(rr, "spec_findings", return_value=([], []))
         patch.start()
         self.addCleanup(patch.stop)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        return rr.render(build_skill(Path(tmp.name), body), agent=agent)
+        return rr.render(build_skill(Path(tmp.name), body), agent=agent, themes=themes)
+
+    def test_themes_sit_under_the_verdict_above_the_evidence(self):
+        page = self.render("# H\n\nShort.\n", [rm.AgentFinding("primer", "x")], ["Too long.", "Repeats itself."])
+        panel = page[page.index('<div class="panel">'):]
+        self.assertLess(panel.index("<h2>Verdict</h2>"), panel.index('<section class="cell themes">'))
+        self.assertLess(panel.index('<section class="cell themes">'), panel.index("<h2>Token budget</h2>"))
+        self.assertIn("<li>Too long.</li><li>Repeats itself.</li>", page)
+
+    def test_under_themes_the_verdict_counts_its_reasons_by_cell(self):
+        agent = [rm.AgentFinding("primer", "One."), rm.AgentFinding("spec", "Two.")]
+        themed = self.render("# H\n\nShort.\n", agent, ["Too long."])
+        self.assertIn('<div class="rate">2 agent review</div>', themed)
+        self.assertNotIn('<ul class="reasons">', themed)
+        self.assertIn('<ul class="reasons">', self.render("# H\n\nShort.\n", agent))
+
+    def test_no_themes_cell_without_themes(self):
+        page = self.render("# H\n\nShort.\n", [rm.AgentFinding("primer", "x")])
+        self.assertNotIn('class="cell themes"', page)
+        self.assertNotIn("Themes:", html.unescape(page))
+
+    def test_agent_findings_may_change_behaviour_in_the_brief(self):
+        page = self.render("# H\n\nShort.\n", [rm.AgentFinding("primer", "Step 3 reads a file step 2 never writes.")])
+        self.assertIn("has to survive, except where an agent review finding below says the behaviour is wrong.",
+                      html.unescape(page))
+
+    def test_themes_are_escaped(self):
+        page = self.render("# H\n\nShort.\n", [], ["<script>x</script>"])
+        self.assertNotIn("<li><script>", page)
+
+    def test_the_brief_leads_with_themes_before_the_findings(self):
+        page = self.render("# H\n\nShort.\n", [rm.AgentFinding("primer", "Dup.")], ["Too long."])
+        text = html.unescape(page[page.index('<pre id="brief"'):])
+        self.assertLess(text.index("Themes:\n- Too long."), text.index("Agent review findings"))
 
     def test_a_spec_grade_fails_an_otherwise_clean_skill(self):
         page = self.render("# H\n\nShort.\n", [rm.AgentFinding("spec", "Name does not match the directory.")])
         self.assertIn('<div class="verdict certain">Fail <small>with 1 finding</small></div>', page)
-        self.assertIn("<li><b>agent</b> Name does not match the directory.</li>", page)
+        self.assertIn("<li><b>agent review</b> Name does not match the directory.</li>", page)
 
     def test_a_primer_grade_blocks_as_the_primer_says(self):
         page = self.render("# H\n\nShort.\n", [rm.AgentFinding("primer", "Duplicates the reference.")])
@@ -1152,6 +1186,10 @@ class AgentFindingTests(unittest.TestCase):
         page = self.render("# H\n\nShort.\n", [rm.AgentFinding("primer", "Stray.", where="notes.md:3")])
         self.assertIn('<tr class="pick agent probable"><td class="n">primer</td>', page)
 
+    def test_the_location_sits_under_the_finding_not_in_a_column(self):
+        page = self.render("# H\n\nShort.\n", [rm.AgentFinding("primer", "Stray.", where="assets/a_long_template_name.tex:142")])
+        self.assertIn('<td>Stray.<small class="at">assets/a_long_template_name.tex:142</small></td>', page)
+
     def test_findings_are_escaped(self):
         page = self.render("# H\n\nShort.\n", [rm.AgentFinding("primer", "<script>x</script>")])
         self.assertNotIn("<script>x</script>", page)
@@ -1166,7 +1204,7 @@ class AgentFindingTests(unittest.TestCase):
     def test_an_empty_array_still_shows_the_cell(self):
         page = self.render("# H\n\nShort.\n", [])
         self.assertIn("The agent passed no findings.", page)
-        self.assertIn("<b>Pass</b><u>agent</u><em>clean</em>", page)
+        self.assertIn("<b>Pass</b><u>agent review</u><em>clean</em>", page)
 
 
 class HardWrapPageTests(unittest.TestCase):
@@ -1283,7 +1321,7 @@ class LoadAgentFindingsTests(unittest.TestCase):
 
     def test_optional_fields_default_empty(self):
         self.assertEqual(self.load('[{"grade": "spec", "finding": "x"}]'),
-                         [rm.AgentFinding("spec", "x")])
+                         ([rm.AgentFinding("spec", "x")], []))
 
     def test_rejects_an_unknown_grade(self):
         with self.assertRaisesRegex(ValueError, "entry 0.*grade"):
@@ -1297,9 +1335,25 @@ class LoadAgentFindingsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "entry 1"):
             self.load('[{"grade": "spec", "finding": "x"}, {"grade": "spec"}]')
 
-    def test_rejects_an_object_at_the_top(self):
+    def test_an_object_carries_themes_beside_the_findings(self):
+        self.assertEqual(self.load('{"themes": [" Too long. "], "findings": [{"grade": "spec", "finding": "x"}]}'),
+                         ([rm.AgentFinding("spec", "x")], ["Too long."]))
+
+    def test_rejects_an_unknown_top_level_key(self):
+        with self.assertRaisesRegex(ValueError, "unknown key summary"):
+            self.load('{"summary": [], "findings": []}')
+
+    def test_rejects_themes_that_are_not_strings(self):
+        with self.assertRaisesRegex(ValueError, "themes"):
+            self.load('{"themes": [{"theme": "x"}], "findings": []}')
+
+    def test_rejects_more_themes_than_the_cap(self):
+        with self.assertRaisesRegex(ValueError, "6 themes, at most 5"):
+            self.load('{"themes": ["a", "b", "c", "d", "e", "f"], "findings": []}')
+
+    def test_rejects_a_scalar_at_the_top(self):
         with self.assertRaisesRegex(ValueError, "array"):
-            self.load('{"findings": []}')
+            self.load('"x"')
 
     def test_rejects_invalid_json(self):
         with self.assertRaisesRegex(ValueError, "not valid JSON"):
@@ -1320,12 +1374,12 @@ class LoadAgentFindingsTests(unittest.TestCase):
         with tempfile.NamedTemporaryFile("wb", suffix=".json", delete=False) as fh:
             fh.write(b'\xef\xbb\xbf[{"grade": "spec", "finding": "x"}]')
         self.addCleanup(lambda: os.unlink(fh.name))
-        self.assertEqual(rr.load_agent_findings(fh.name), [rm.AgentFinding("spec", "x")])
+        self.assertEqual(rr.load_agent_findings(fh.name), ([rm.AgentFinding("spec", "x")], []))
 
     def test_stdin_is_utf8_whatever_the_console_code_page(self):
         raw = '[{"grade": "spec", "finding": "café"}]'.encode()
         with unittest.mock.patch("sys.stdin", io.TextIOWrapper(io.BytesIO(raw), encoding="cp1252")):
-            self.assertEqual(rr.load_agent_findings("-"), [rm.AgentFinding("spec", "café")])
+            self.assertEqual(rr.load_agent_findings("-"), ([rm.AgentFinding("spec", "café")], []))
 
 
 class GotoForTests(unittest.TestCase):

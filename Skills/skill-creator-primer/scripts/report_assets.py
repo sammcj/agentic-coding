@@ -106,6 +106,15 @@ tr.agent td.n { width: 1%; }
 tr.agent td.n::before { content: none; }
 tr.agent small { display: block; color: var(--muted); font-size: 12px; }
 tr.agent small b { color: var(--ink); font-weight: 400; }
+/* A finding can quote a long path or regex with no break point, which widened the table past the cell and clipped
+   every row's right edge. */
+tr.agent td { overflow-wrap: anywhere; }
+/* Themes are sentences read top to bottom, so the cell takes its full height and the panel scrolls under it. With
+   themes above them, the lists would shrink to their floor before the panel scrolled, showing one row each, so they
+   keep their full height too. */
+.panel:has(.themes) > .grow { flex: none; max-height: 60vh; }  /* the cap keeps each list's caption in reach */
+.themes ul { margin: 0; padding-left: 18px; font: 400 13px/1.5 var(--mono); }
+.themes li { margin: 6px 0; }
 .rate { font: 400 13px var(--mono); color: var(--muted); margin-top: 4px; }
 .note { font: 400 12px/1.5 var(--mono); color: var(--ink); margin-top: 8px;
         border-left: var(--rule) solid var(--accent); padding-left: 9px; }
@@ -131,8 +140,9 @@ table { border-collapse: collapse; width: 100%; font: 400 13px var(--mono); }
 td { padding: 3px 6px 3px 0; vertical-align: top; border-bottom: 1px solid #ececec; }
 td.n { width: 46px; color: var(--muted); text-align: right; white-space: nowrap; }
 td.r { color: var(--muted); text-align: right; white-space: nowrap; }
-tr.pick { cursor: pointer; }
-tr.pick:hover td { background: var(--fill); }
+/* Only a row that does something on click (jumps to a line, or selects a term's marks) looks clickable. */
+tr.pick:is([data-goto], [data-term]) { cursor: pointer; }
+tr.pick:is([data-goto], [data-term]):hover td { background: var(--fill); }
 /* The list is the part of a cell that gives: it takes what its content needs and hands the rest back when the panel
    is full, so 42 structure rows scroll here rather than pushing the cells under them off the column. */
 .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
@@ -141,10 +151,6 @@ tr.pick:hover td { background: var(--fill); }
 td.f { width: 26%; }
 td.f s { display: block; height: 11px; background: #d4d4d4; text-decoration: none; }
 tr.pick:first-child td.f s { background: var(--accent); }
-
-/* spec findings, listed with the rest: an error takes the certain step, a warning the probable one */
-/* Not clickable: a spec finding names the whole file, so there is nothing to scroll to. */
-tr.pick.spec, tr.pick.specw { cursor: default; }
 
 /* before and after: two bars to a pair, the baseline hollow and the current filled */
 .pair { margin-bottom: 12px; font: 400 12px var(--mono); }
@@ -258,6 +264,9 @@ body.sel tr.pick.on td { background: var(--fill); }
    from it. It fades, so the page is not left carrying a second permanent highlight. */
 .flash { animation: flash 1.1s ease-out; }
 @keyframes flash { from { background: var(--fill); border-left-color: var(--accent); } }
+/* On a 2K-wide window the source pane ran lines near 200 characters, too long to track back to the next one. Browser
+   zoom stays the way to make text larger: the layout already reflows for it. */
+.doc pre { max-width: 130ch; }
 @media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
 tr.here td { background: var(--fill); box-shadow: inset 2px 0 0 var(--accent); }
 .empty { color: var(--muted); font: 400 13px var(--mono); }

@@ -859,6 +859,45 @@ class ReferenceDiscoveryTests(unittest.TestCase):
         self.assertIn("b.md", found)
 
 
+class OutsideReferenceTests(unittest.TestCase):
+    """A .md path pointing outside the skill (../x.md, an absolute path) does not ship with it, so its size must not
+    count toward the skill's budget or prose findings. Loader checks still see it (LoaderFindingTests)."""
+
+    def build(self, tmp: Path, ref: str) -> Path:
+        skill_dir = build_skill(tmp, f"# T\n\nRead {ref} first.\n")
+        (tmp / "outside.md").write_text("# O\n\n" + words(20000) + "\n", encoding="utf-8")
+        return skill_dir
+
+    def assert_not_counted(self, ref_for):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp).resolve()
+            skill_dir = self.build(tmp, ref_for(tmp))
+            lines, _rating, _advice, driver_is_main, _within = vs._budget(skill_dir)
+            report = vs.build_report(skill_dir, report_only=True)[0]
+        self.assertNotIn("outside.md", "\n".join(lines))
+        self.assertTrue(driver_is_main)
+        self.assertIn("no referenced .md files", lines[0])
+        self.assertNotIn("outside.md", self.blob_lines(report))
+
+    @staticmethod
+    def blob_lines(report: str) -> str:
+        return "\n".join(line for line in report.splitlines() if "outside.md" in line and "lob" in line)
+
+    def test_a_parent_relative_reference_is_not_counted(self):
+        self.assert_not_counted(lambda tmp: "../outside.md")
+
+    def test_an_absolute_reference_is_not_counted(self):
+        self.assert_not_counted(lambda tmp: str(tmp / "outside.md"))
+
+    def test_an_inside_reference_is_still_counted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = build_skill(Path(tmp), "# T\n\nRead references/in.md first.\n")
+            (skill_dir / "references").mkdir(exist_ok=True)
+            (skill_dir / "references" / "in.md").write_text("# I\n\n" + words(200) + "\n", encoding="utf-8")
+            lines = vs._budget(skill_dir)[0]
+        self.assertIn("references/in.md", lines[0])
+
+
 class ExitCodeTests(unittest.TestCase):
     """The report-only path is the post-edit hook's caller, and the full path is
     the gate, so their exit codes are behaviour worth pinning."""

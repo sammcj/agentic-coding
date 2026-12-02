@@ -2,9 +2,9 @@
 name: skill-creator-primer
 description: You **MUST** load this skill before the skill-creator skill AND before making ANY change to, or conducting a review of ANY Agent Skill. Triggers include creating, editing, reviewing, or contributing to any part of an Agent Skill (description, frontmatter, body, references, scripts, trigger evals, conflicts, etc).
 metadata:
-  version: 2026-11-18
+  version: 2026-12-02
   skill-lint:
-    max-load-tokens: 10500 # primer skill accepted as being larger
+    max-load-tokens: 12000 # primer skill accepted as being larger
 hooks:
   PostToolUse:
     - matcher: "Edit|Write"
@@ -171,8 +171,6 @@ Match specificity to the task's fragility and variability:
 **Medium freedom** (pseudocode/parameterised scripts): Preferred pattern exists, some variation acceptable, configuration affects behaviour.
 
 **Low freedom** (specific scripts, few parameters): Operations fragile and error-prone, consistency critical, specific sequence required.
-
-Think of the agent exploring a path: a narrow bridge with cliffs needs guardrails (low freedom), an open field allows many routes (high freedom).
 
 ## Skill Writing Tips
 
@@ -364,6 +362,8 @@ Diagnose an oversized or unreliable skill against these modes and apply the cure
 - **Persona over method** - an "act as an expert X" framing: the agent adopts the vocabulary and keeps its default method. Cure: name the practitioner's instruments, raw inputs and procedure as steps ("query the database and fit a model", not "act as a data scientist").
 - **Self-grading** - the skill's only check on checkable output is the agent's own judgement, which tends to pass its own work. Cure: name an outside judge the agent runs (tests, a validator, render-and-inspect, a fresh-context sub-agent) and loop until it passes.
 - **Buried instructions** - instructions or logic carried in paragraph prose or oversized list items, in the body or in description/frontmatter/schema fields. Cure: convert per "Structure over prose" (Skill Writing Tips); the validator's blob list locates offenders.
+- **Contradiction** - two places disagree (description vs body, SKILL.md vs a reference, text vs a script), so behaviour varies with which one the agent reads. Usually drifted duplication. Cure: settle which is right, keep one copy.
+- **Railroading** - MUST-level rules or fixed steps that fire on every request, needed or not. Test: name a real request the step is wasted on; with none, it is a guardrail. Cure: gate the step on its condition, or raise its degree of freedom.
 - **Fossilised diff** - the body narrates its own history: ticket IDs, amendment notes, superseded mechanisms, rationale addressed to a reviewer. Cure: state current behaviour only, readable to an agent that never saw a prior version; provenance lives in the changelog and git.
 
 ## Self-Review Protocol
@@ -388,18 +388,18 @@ After creating or updating a skill, you **MUST** always perform a critical self-
 11. For a newly created skill: once the steps above pass, dispatch a fresh-context sub-agent (not a fork - see "Skills vs Custom Agents") to activate the skill-creator-primer and skill-creator skills and review the new skill read-only per "Reviewing a Skill" below, returning graded findings. Action the spec and primer violations, decide each judgement call, then re-validate; one round is the default. Without sub-agents, ask the user to run the review in a fresh session.
 12. Re-run the validator if any step after 4 changed the skill; the review closes on a passing gate.
 
-**Verbosity is not rewarded - knowledge quality is.**
-
 ## Reviewing a Skill
 
 The review criteria are the same whether the skill is yours or someone else's. Read the full skill (SKILL.md plus every referenced file) before judging any diff - a clean-looking edit can duplicate or contradict a reference you haven't seen. Then:
 
-1. Validate mechanically first - see "Validating a Skill" (spec and token budget).
-2. Diagnose against "Failure Modes"; report each finding by mode, with its cure.
-3. If the description changed, hold it to the "Skill Description Checklist" and "Check for Description Trigger Conflicts"; run the skill's trigger evals only when over- or under-triggering is in question - they are a tuning aid, not a gate.
-4. For a diff, confirm the description and reference pointers still match the skill's branches after the change (see "How Skills Actually Work").
-5. Grade every finding: spec violation, primer violation (cite the section), or judgement call. Only the first two block.
+1. Dispatch the logic review: a fresh-context, read-only sub-agent given the primer's `references/logic-review.md`, the skill's path, the diff if any, and whether the skill is the user's own. Run the steps below while it works; without sub-agents, run it yourself last. Skip it for a diff that leaves steps, branches and scripts untouched.
+2. Validate mechanically - see "Validating a Skill" (spec and token budget).
+3. Diagnose against "Failure Modes"; report each finding by mode, with its cure.
+4. If the description changed, hold it to the "Skill Description Checklist" and "Check for Description Trigger Conflicts"; run the skill's trigger evals only when over- or under-triggering is in question - they are a tuning aid, not a gate.
+5. For a diff, confirm the description and reference pointers still match the skill's branches after the change (see "How Skills Actually Work").
+6. Merge duplicates, then grade every finding: spec violation, primer violation (cite the section), or judgement call. A confirmed logic finding grades as primer, citing its check. Only spec and primer block.
+7. Open the report, fixed or not, with up to 5 **themes**, worst first: each one sentence naming, in the skill's own terms, a cause several findings share and its cost to the agent. No line numbers or individual findings; none when the findings share no cause. For several skills, theme the set and name the skills each hits.
 
-Fix what you find by default; report the graded findings instead when the situation is review-only - you have no write tools (a critical-review sub-agent), or the fixes belong to the contribution's author. Self-review inherits the author's assumptions - use fresh eyes or a fresh-context agent (see "Skills vs Custom Agents").
+Fix what you find by default, except a logic finding that changes what the skill does: put that to the user first, with its failure scenario. Report the graded findings instead when the situation is review-only - you have no write tools (a critical-review sub-agent), or the fixes belong to the contribution's author. Self-review inherits the author's assumptions - use fresh eyes or a fresh-context agent (see "Skills vs Custom Agents").
 
 Remember: **Less is more. Skills MUST be concise! When in doubt write skill content in a TLDR format.**

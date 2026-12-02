@@ -14,8 +14,9 @@ RANK = {"certain": 0, "probable": 1, "possible": 2}
 
 # Each verdict level: its word, the ramp step that colours it, and its rank. See assess() for what sets each.
 LEVELS = {"fail": ("Fail", "certain", 0), "work": ("Needs work", "probable", 1), "judge": ("Pass", "", 2)}
-CELLS = ("budget", "structure", "wording", "agent")
+CELLS = ("budget", "structure", "wording", "agent review")  # shown as written, as the chip and reason labels
 VERDICT_REASONS = 3
+MAX_THEMES = 5  # the primer's "Reviewing a Skill" cap: more stops being a summary
 # Lexical no-ops need work from 2 per 1000 words, and never on fewer than 3 hits. Calibrated over 64 installed skills:
 # over half carry none, and 2.0 flags the top 8%, where the words are a habit rather than a slip.
 NOOP_RATE, NOOP_LEAST = 2.0, 3
@@ -41,16 +42,29 @@ class AgentFinding(NamedTuple):
 
 
 def load_agent_findings(path):
-    """[AgentFinding] from a JSON array, or "-" for stdin. Raises ValueError naming the first bad entry, since the
-    agent that wrote the file is the one reading the error."""
+    """([AgentFinding], [theme]) from a JSON file, or "-" for stdin: a bare array of findings, or an object
+    {"themes": [str], "findings": [...]}. Raises ValueError naming the first bad entry, since the agent that wrote the
+    file is the one reading the error."""
     # Bytes, so json detects the encoding: a BOM, or a console code page on stdin, would otherwise garble or reject it.
     raw = sys.stdin.buffer.read() if path == "-" else Path(path).read_bytes()
     try:
         data = json.loads(raw)
     except ValueError as err:
         raise ValueError("--findings is not valid JSON: %s" % err) from None
+    themes = []
+    if isinstance(data, dict):
+        unknown = sorted(set(data) - {"themes", "findings"})
+        if unknown:
+            raise ValueError("--findings: unknown key %s, expected themes, findings" % ", ".join(unknown))
+        themes = data.get("themes") or []
+        if not isinstance(themes, list) or not all(isinstance(t, str) and t.strip() for t in themes):
+            raise ValueError("--findings: \"themes\" must be an array of non-empty strings")
+        if len(themes) > MAX_THEMES:
+            raise ValueError("--findings: %d themes, at most %d (Reviewing a Skill)" % (len(themes), MAX_THEMES))
+        themes = [t.strip() for t in themes]
+        data = data.get("findings", [])
     if not isinstance(data, list):
-        raise ValueError("--findings must be a JSON array of finding objects")
+        raise ValueError("--findings must be a JSON array of finding objects, or {\"themes\": [...], \"findings\": [...]}")
     out = []
     for i, item in enumerate(data):
         if not isinstance(item, dict) or not str(item.get("finding", "")).strip():
@@ -63,7 +77,7 @@ def load_agent_findings(path):
             raise ValueError("--findings entry %d: unknown key %s, expected %s"
                              % (i, ", ".join(unknown), ", ".join(AgentFinding._fields)))
         out.append(AgentFinding(**{k: str(item.get(k) or "").strip() for k in AgentFinding._fields}))
-    return out
+    return out, themes
 
 
 def why_for(rule):
@@ -212,7 +226,7 @@ def loadable_files(skill_dir):
     """
     root = Path(skill_dir).resolve()
     return [(str(p.relative_to(root) if p.is_relative_to(root) else p), p)
-            for p in vs.referenced_md_files(skill_dir)]
+            for p in vs.skill_md_files(skill_dir)]
 
 
 def per_file_tokens(skill_dir, use_tiktoken=False):
@@ -314,7 +328,7 @@ def assess(budget, found, agent, emphasis, words):
     else:
         out += [Issue("judge", "wording", f.term) for f in no_ops]
     out += [Issue("judge", "wording", f.term) for f in terms if f.rule == "americanism"]
-    out += [Issue("judge" if a.grade == "judgement" else "fail", "agent", a.finding) for a in agent or ()]
+    out += [Issue("judge" if a.grade == "judgement" else "fail", "agent review", a.finding) for a in agent or ()]
     return sorted(out, key=lambda i: LEVELS[i.level][2])  # stable: within a level, cell order holds
 
 
@@ -474,7 +488,7 @@ def collect(blobs, long_code, filler, index_of, emphasis=None, dense=(),
     return found
 
 
-def brief(skill_dir, load, sized, ceiling, within_budget, spec, found, agent=None, issues=()):
+def brief(skill_dir, load, sized, ceiling, within_budget, spec, found, agent=None, issues=(), themes=()):
     """The findings as text, sized to paste into another agent.
 
     Grouped by rule and carrying each rule's reason. A list of bare rule names
@@ -487,8 +501,13 @@ def brief(skill_dir, load, sized, ceiling, within_budget, spec, found, agent=Non
     rating = vs.token_rating(load)
     out = ["Skill report for %s. Load the skill-creator-primer skill, then fix the "
            "following. Cut words, not behaviour: every instruction the skill carries "
-           "has to survive." % os.path.basename(str(skill_dir)), "",
-           verdict_line(issues), ""]
+           "has to survive%s." % (os.path.basename(str(skill_dir)),
+                                  # A contradiction or logic finding is cured by changing an instruction.
+                                  ", except where an agent review finding below says the behaviour is wrong" if agent else ""),
+           "", verdict_line(issues), ""]
+    # Themes lead: the receiving agent fixes causes, and each finding below is evidence for one of them.
+    if themes:
+        out += ["Themes:"] + ["- %s" % t for t in themes] + [""]
 
     budget = ("Budget: %s. Worst-case load %d tokens (SKILL.md plus the largest "
               "reference) across %d file(s) that load."
@@ -512,7 +531,7 @@ def brief(skill_dir, load, sized, ceiling, within_budget, spec, found, agent=Non
 
     # Listed one per line, never grouped: each is a sentence of its own rather than another hit of a rule.
     if agent:
-        out.append("Agent findings (spec and primer grades block):")
+        out.append("Agent review findings (spec and primer grades block):")
         for a in sorted(agent, key=lambda a: RANK[a.conf]):
             out.append("- [%s]%s %s%s%s" % (a.grade, " %s:" % a.where if a.where else "", a.finding,
                                            " Fix: %s" % a.fix if a.fix else "",
