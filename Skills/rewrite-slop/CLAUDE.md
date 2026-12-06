@@ -6,7 +6,7 @@ When asked to update or improve this skill, check whichever of these are availab
 
 - If the `skill-creator-primer` skill is installed, its `scripts/validate_skill.py` holds detection this skill borrows from (`_FILLER_RULES`, blob and structure analysis, grouped findings). Reconcile any rule that exists in both.
 
-- `references/refresh-vocabulary.md` carries the procedure and the traps. Follow it rather than re-deriving from scratch.
+- `references/refresh-vocabulary.md` describes the procedure and the traps. Follow it rather than re-deriving from scratch.
 - `references/html-report.md` instructs the agent on how to generate a static HTML report if requested. What constrains a change to the renderer is in `scripts/render_report.py`'s module docstring.
 
 ## Tests for the bundled scripts

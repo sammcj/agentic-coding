@@ -183,7 +183,7 @@ def main():
         wrong += 1
     hits = {n for _, n, _ in co.scan("The reference carries the procedure and the traps.", co.REPORT)}
     if "metaphor-tic" not in hits:
-        print("MISSED  metaphor-tic on 'carries the'")
+        print("MISSED  metaphor-tic on 'carries the procedure'")
         wrong += 1
     # byte-identical: the first use is a claim, the second is the habit.
     once = "The output is byte-identical to the previous build."

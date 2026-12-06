@@ -74,7 +74,7 @@ Voice resource rubric:
 
 ## Phase 2: Detect
 
-Read the detection rubric. Scan the input. For each match, note the span and category. The output of this phase is internal: a list of flagged spans you carry into Phase 3.
+Read the detection rubric. Scan the input. For each match, note the span and category. The output of this phase is internal: a list of flagged spans you take into Phase 3.
 
 ### Tier 1: Claude sycophancy and chat residue (high signal)
 
@@ -88,21 +88,22 @@ The defining tells of Claude 4.x output. These rarely appear in genuine human pr
 - Parenthetical hedging asides: "(or, more precisely, ...)", "(and, increasingly, ...)"
 - Progress-update meta-narration in long-form: "Let me mark X as complete", "Now I'll examine"
 - False intimacy openers preceding the obvious: "Here's the thing:", "Let's be honest:", "The truth is"
-- Claude metaphor tics: "smoking gun" / "smoking-gun" (dramatising a finding), "load-bearing" / "load bearing", "Nothing collapses." as a closing beat, "corpus" for any body of text that is not a linguistics or NLP dataset (say "the documents", "the transcripts", "these 400 emails"), "X is the contract" ("the code is the contract", "the schema is the contract"), "carries the" with an object doing the work ("the reference carries the procedure": say "the reference holds" or "describes"), and "byte-identical" more than once in a document (the first use is a claim, the second is the habit)
+- Signals to weigh rather than certain tells (the checker marks them `?`): "carries the/a" with any other object, which may be a literal load or signal, and rigour claimed by contrast ("measured rather than guessed", "tested, not guessed", "counted instead of guessing": give the method or number, or cut it). Read the sentence before changing it.
+- Claude metaphor tics: "smoking gun" / "smoking-gun" (dramatising a finding), "load-bearing" / "load bearing", "Nothing collapses." as a closing beat, "corpus" for any body of text that is not a linguistics or NLP dataset (say "the documents", "the transcripts", "these 400 emails"), "X is the contract" ("the code is the contract", "the schema is the contract"), "carries" with an abstract object ("every sentence carries a claim", "the reference carries the procedure", "carries no information": say "makes", "lists" or "describes"), and "byte-identical" more than once in a document (the first use is a claim, the second is the habit)
 
 ### Tier 2: Claude's current register
 
-Ranked empirically from GitHub pull request descriptions (louisabraham.github.io/load-bearing), where the cluster carrying this vocabulary went from a rounding error to over a third of the sample across 2025 and 2026. It is what current Claude reaches for, and it is not the marketing register of Tier 3.
+Ranked empirically from GitHub pull request descriptions (louisabraham.github.io/load-bearing), where the cluster using this vocabulary went from a rounding error to over a third of the sample across 2025 and 2026. It is what current Claude reaches for, and it is not the marketing register of Tier 3.
 
 Every word here is ordinary English, so no single use is wrong and none of these groups is a blocklist. Concentration is the tell. `check_output.py` prints a density per 1000 words, bands it ELEVATED or SLOPPY, and names the group each word came from. Thin the group it reports as over-represented; leave the words it does not.
 
 - **Assertive adverbs**, claiming a rigour the sentence has not demonstrated: plainly, quietly, genuinely, deliberately, outright, loudly, provably, empirically, vacuously, legitimately, structurally, precisely, demonstrably, identically, adversarially, faithfully, verbatim, merely, squarely. Delete the adverb: if the claim survives intact, it was emphasis, not work.
 - **Absolute negation**: nobody, nothing, nowhere, never, neither, none, no one. One is emphasis. Three in a passage is the register. Keep the one whose scope is real and state the rest positively.
 - **Code as agent**, verbs that give a mechanism intent: carries, holds, rests, survives, outlives, admits, refuses, decides, declares, governs, forbids, agrees, contradicts, falsified, refuted, restated, earns, pays, buys, drains, bites, swallows, degrades, escalates, short-circuits, self-heals, mints, stamps. "Earns" counts double in the density ("nothing earns one", "the change earns a ticket"), though never on its own. Name the mechanism instead: "the flag is read twice" over "the flag carries the decision".
-- **Adjudication nouns**, importing courtroom weight into a technical claim: refusal, premise, ruling, precedent, verdict, obligation, remedy, caveat, symptom, asymmetry, disagreement, shortfall, hazard, idiom. Replace with the thing itself: a refusal becomes what was rejected and by which check, a caveat becomes the condition, a remedy becomes the change that fixes it.
-- **Structural metaphor nouns**: load-bearing, seam, ceiling, floor, lever, wedge, rung, ladder, chokepoint, backstop, carve-out, tripwire, machinery, knob. Tier 3 carries the exemption for literal use.
+- **Adjudication nouns**, importing courtroom weight into a technical claim: refusal, premise, ruling, precedent, verdict, obligation, remedy, caveat, symptom, asymmetry, disagreement, shortfall, hazard, idiom, invariant. Replace with the thing itself: a refusal becomes what was rejected and by which check, a caveat becomes the condition, a remedy becomes the change that fixes it, an invariant becomes the rule that must hold, stated.
+- **Structural metaphor nouns**: load-bearing, seam, ceiling, floor, lever, wedge, rung, ladder, chokepoint, backstop, carve-out, tripwire, machinery, knob. Tier 3 lists the exemption for literal use.
 
-The rest of Tier 2 is Claude describing its own reasoning. These appear in genuine human writing too. Flag when they are doing decorative or self-praising work rather than carrying a concrete claim a reader could verify.
+The rest of Tier 2 is Claude describing its own reasoning. These appear in genuine human writing too. Flag when they are doing decorative or self-praising work rather than making a concrete claim a reader could verify.
 
 - "complex", "complexity": flag when used as a vague intensifier ("the complex landscape of...", "navigating complexity", "this complex topic") rather than describing a specific technical property
 - "thoughtful", "nuanced", "careful": flag any instance applied to the writer's own analysis or reasoning ("a thoughtful approach", "a nuanced view", "careful consideration"). Tier 1 owns "honest" in all its forms.
@@ -120,7 +121,7 @@ American spelling is its own tell, since a model reaches for it whatever the doc
 
 **Filler verbs as substitutes for "is" and "has"**: serves as, stands as, marks (verb), represents, boasts, features, offers, emerges (as). The simpler verb is almost always correct.
 
-**Filler verbs (action without information)**: delve, dive into, leverage, harness, foster, fostering, bolster, underscore, streamline, facilitate, empower, garner, showcase, emphasise, enhance, highlight, align with, exemplify, revolutionise, unlock (figurative), navigate (figurative). These carry the sentence's grammar, so deleting the word alone leaves a hole: name the action instead ("we read the config" over "we leverage the config").
+**Filler verbs (action without information)**: delve, dive into, leverage, harness, foster, fostering, bolster, underscore, streamline, facilitate, empower, garner, showcase, emphasise, enhance, highlight, align with, exemplify, revolutionise, unlock (figurative), navigate (figurative). The sentence's grammar depends on them, so deleting the word alone leaves a hole: name the action instead ("we read the config" over "we leverage the config").
 
 **Vague abstract nouns**: landscape (figurative), realm (figurative), tapestry, testament, interplay, paradigm. Name the things the noun stands in for, or cut the sentence.
 
@@ -131,7 +132,7 @@ American spelling is its own tell, since a model reaches for it whatever the doc
 - Restating the question before answering it, and preamble that arrives before the substance.
 - Paraphrase repetition: a sentence restating its predecessor in different words, or explaining what that sentence already told the reader. Keep the more specific one.
 
-`check_output.py` reports the fixed phrases and flags long paragraphs. Read each flagged paragraph and cut what carries nothing; a long paragraph that earns its length stays.
+`check_output.py` reports the fixed phrases and flags long paragraphs. Read each flagged paragraph and cut what says nothing; a long paragraph that earns its length stays.
 
 It also reports a `dense-run`: long paragraphs or bullets back to back with no heading or table between them. Cut inside it, or break it where the argument turns.
 
@@ -178,11 +179,13 @@ Flag only where the word is metaphor and a plainer one fits. Terms of art stay: 
 - Parataxis: one clause per sentence, set side by side with full stops where "because", "which" or "although" would have joined them. The script prints the share of paragraphs with no subordinate clause; a third is ordinary prose, most of them is the register. Join two sentences where one is the reason for the other.
 - Negative anaphora: consecutive sentences opening with the same negation ("Not a X. Not a Y."). Keep one and state the positive claim.
 - In-paragraph parallelism: consecutive sentences sharing a shape, including three opening on the same word. Vary one.
+- Vague referents: "some of these things", "multiple names for some of these", "previous renamings" with nothing named. The reader has to ask which. Name them from the input, or cut the sentence. The script lists these as possible.
+- Ownership one-liners: consecutive "X is responsible for Y" or "X owns Y" summaries where Y is a category ("the machine and the network", "everything the agent does"). Keep one only where Y is specific: a file, a function, a data flow.
 - Forward references and long pronoun chains: "as we'll see below", or a pronoun three sentences from its noun. Name the thing where it is used.
 
-**Dense sentences the reader has to re-read**: stacked subordinate clauses carrying more than one idea. Split by cutting, never by padding. Drop the clause carrying no information and let the rest stand; do not restate the subject to manufacture a second sentence. A split that adds words has failed, so if every clause earns its place, leave the sentence alone.
+**Dense sentences the reader has to re-read**: stacked subordinate clauses with more than one idea. Split by cutting, never by padding. Drop the clause that adds no information and let the rest stand; do not restate the subject to manufacture a second sentence. A split that adds words has failed, so if every clause earns its place, leave the sentence alone.
 
-**Hedging modals where confident assertion fits**: may, might, could, suggest, indicate, appear, seem. Stacked hedges collapse to the single one carrying the real uncertainty: "could potentially possibly be argued that it might" becomes "may".
+**Hedging modals where confident assertion fits**: may, might, could, suggest, indicate, appear, seem. Stacked hedges collapse to the one hedge the real uncertainty needs: "could potentially possibly be argued that it might" becomes "may".
 
 **Sourcing problems**:
 - Weasel attribution without naming the source: "experts argue", "researchers have noted", "observers have cited", "industry reports suggest", "critics contend", "studies show", "research suggests"
@@ -222,12 +225,13 @@ Most come from the claude.ai system prompt's formatting rules (long bullets, bol
 
 - Bold-header bullets whose label restates the line ("**Performance:** Performance improved by..."). Restatement is the test, not the punctuation: a label followed by new detail stays ("**Performance:** p99 dropped 40ms").
 - Long descriptive bullets (1-2+ sentences each, where terse bullets would do), and several of them in a row, which the script reports as a `dense-run`
-- Bold dropped into a running sentence: "the **key tradeoff** is...". Emphasis works by being rare, so bolding everything emphasises nothing. Bold that opens a line is a label and stays: a bullet lead, `**Date:** 2026-09-01`, a bold line standing in for a heading. The script bands the document on a rate, and calls it abused once paragraphs carry two or more.
+- Bold dropped into a running sentence: "the **key tradeoff** is...". Emphasis works by being rare, so bolding everything emphasises nothing. Bold that opens a line is a label and stays: a bullet lead, `**Date:** 2026-09-01`, a bold line standing in for a heading. The script bands the document on a rate, and calls it abused once paragraphs have two or more.
 - BLUF / TL;DR front-loading: first sentence summarises the entire answer, then expansion follows
 - Triple-backtick fenced blocks for non-code: file paths, single commands, error strings
 - Tables for non-tabular comparisons (pros/cons, "approach A vs B")
 - `---` thematic breaks before headings, when it is the habit rather than one divider. A horizontal rule is ordinary markdown; the tell is one above heading after heading.
 - Title case in headings (use sentence case)
+- Headings in chat register: "Files worth knowing", "Short version", "What you need to know", "Rules that all changes must follow". Use the plain label: "Key files", "Summary", "Rules".
 - Inline natural-language lists in prose: "things include x, y, and z"
 - Skipped heading levels (h3 without a preceding h2)
 - Closing meta-summary or "to recap" paragraph the reader did not ask for
@@ -250,7 +254,7 @@ Work from the positive style brief below plus the flagged spans from Phase 2. Do
 ### Positive style brief
 
 - Write like a tired journalist filing copy on deadline. Specific nouns, specific verbs.
-- Concrete details over abstractions. Semantic density: every sentence carries a claim the reader could check. A real date, a real name, a real number, a real place beats "significant growth".
+- Concrete details over abstractions. Semantic density: every sentence makes a claim the reader could check. A real date, a real name, a real number, a real place beats "significant growth".
 - Use "is" and "has" when those are the right verbs. "Gallery 825 is LAAA's exhibition space" beats "Gallery 825 serves as LAAA's exhibition space".
 - Vary sentence length deliberately. Mix short with long. A three-word sentence after three long ones lands.
 - State opinions when the evidence supports them. Take a position rather than presenting false balance.
@@ -258,9 +262,9 @@ Work from the positive style brief below plus the flagged spans from Phase 2. Do
 - Use straight quotes (`'` and `"`) and standard punctuation. No em dashes, no en dashes, no smart quotes, no decorative unicode.
 - Sentence-case headings.
 - Express information as flowing prose. Reserve bullet lists for genuinely discrete items. Avoid bold-header bullets whose label merely restates the line; a bold lead-in followed by new detail is fine and stays.
-- Let the sentence carry the emphasis rather than the bold. Where a bold sits inside a running sentence, put the emphasised thing where it lands on its own: first, or last, or alone in a short sentence. Keep the bold where a label opens a line, and where the whole document uses it perhaps once or twice.
+- Use word order for emphasis instead of bold. Where a bold sits inside a running sentence, put the emphasised thing where it lands on its own: first, or last, or alone in a short sentence. Keep the bold where a label opens a line, and where the whole document uses it perhaps once or twice.
 - Match the original's meaning and structure. Paragraphs stay paragraphs, sections stay sections, genuine lists stay lists. Change the structure only where the structure is itself the slop: bold-header bullets in flowing prose, a `---` break before every heading, emoji in headers.
-- Length moves one way only. The rewrite is never longer than the input, and never padded to fill space. There is no floor: cutting a bloated input by a third or a half is the correct result, not an overreach. What sets the length is the last sentence that still carries a claim, not a target percentage.
+- Length moves one way only. The rewrite is never longer than the input, and never padded to fill space. There is no floor: cutting a bloated input by a third or a half is the correct result, not an overreach. What sets the length is the last sentence that still makes a claim, not a target percentage.
 - Where the original front-loads a TL;DR/BLUF that the original author did not deliberately choose (i.e. it is sysprompt-driven scannability rather than authorial intent), restructure so the answer unfolds naturally.
 - Repetition is natural. Reuse a noun rather than cycle through synonyms. "Constraints" stays "constraints" across the passage.
 
@@ -298,7 +302,10 @@ Sentences containing no flagged span pass through unchanged. Be conservative: ov
 - Does the rewrite assume frictionless rationality or unearned resonance ("communities will enthusiastically adopt", "deeply resonates with"), or claim significance, legacy or a "broader trend" that no fact in the same paragraph shows?
 - Did I add any claim, example or mechanism the original lacks, beyond the `new-*` lines the script listed? It comes out, however true.
 - Did I change the words of any quoted speech, code block, or direct citation? Only Phase 0's dash and quote punctuation changes inside quotations and citations.
-- Does every sentence still carry a claim? Cut any that does not, and do not stop cutting because the rewrite is already shorter.
+- Is any abstract word repeated across sections for different things (a pet word such as "invariants" or "surface")? Name the specific thing each time, or define the word once and keep to that meaning.
+- Does the text use a term, name or acronym the stated reader would not know and the text never defines? Define it where first used, from the input, or describe it plainly.
+- Can the reader answer the obvious follow-up ("which ones?", "who sets this?", "when does it apply?") from the text alone? If the input holds the answer, put it in. If not, cut the sentence rather than invent the answer.
+- Does every sentence still make a claim? Cut any that does not, and do not stop cutting because the rewrite is already shorter.
 - Does any pair of sentences contradict each other?
 
 

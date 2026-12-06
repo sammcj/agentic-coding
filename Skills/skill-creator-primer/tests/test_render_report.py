@@ -1343,7 +1343,8 @@ class AssessTests(unittest.TestCase):
             self.assertEqual(self.levels([f])[0][0], "work", f.kind)
 
     def test_possible_rules_and_punctuation_never_raise_the_verdict(self):
-        for rule in ("chat-residue", "honest-framing", "smart-punctuation", "double-dash"):
+        for rule in ("chat-residue", "honest-framing", "metaphor-tic-carries", "measured-not-guessed", "vague-referent",
+                     "smart-punctuation", "double-dash"):
             self.assertEqual(self.levels([self.term(rule, 40)], words=100), [("judge", "wording")], rule)
 
     def test_reference_blobs_need_work_only_from_the_warning_count(self):

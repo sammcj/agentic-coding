@@ -490,6 +490,14 @@ def _structure(skill_dir: Path) -> tuple[int | None, list, list, list, list, lis
 # Detection only, never gated: a skill may legitimately say "robust error handling", and precision matters more than
 # recall for a finding an agent has to read. Terms with a common literal technical sense (critical, reflect, powerful)
 # are deliberately absent.
+# Up to three words, then a noun no one can physically carry: "carrying more than one idea", "carry the sentence's
+# grammar". Shared by the certain and possible "carries" rules so they never both fire on one phrase.
+_CARRY_ABSTRACT = (
+    r"(?:[a-z'\N{RIGHT SINGLE QUOTATION MARK}-]+\s+){0,3}?(?:claim|weight|meaning|information|intent|intention"
+    r"|emphasis|decision|verdict|procedure|burden|idea|point|message|argument|logic|nuance|context|insight"
+    r"|implication|assumption|uncertainty|grammar|truth|knowledge|judge?ment|instruction|detail|exemption)(?:s|es)?\b"
+)
+
 _FILLER_RULES: list[tuple[str, re.Pattern]] = [
     (
         "opener",
@@ -516,11 +524,9 @@ _FILLER_RULES: list[tuple[str, re.Pattern]] = [
         "metaphor-tic",
         re.compile(
             # "the contract" only after a copula, so a legal or API contract in ordinary use is left alone. "corpus" is
-            # literal in linguistics and NLP; a skill about anything else has documents. "carries the" is an object
-            # doing the agent's work ("the reference carries the procedure").
+            # literal in linguistics and NLP; a skill about anything else has documents.
             r"\b(?:smoking[- ]gun|load[- ]bearing|honest take|corp(?:us|ora)"
-            r"|(?:is|are|was|were|becomes?|remains?|as) the contract"
-            r"|carr(?:ies|y|ied|ying) (?:the|a|an|its|their|this|that))\b",
+            r"|(?:is|are|was|were|becomes?|remains?|as) the contract)\b",
             re.IGNORECASE,
         ),
     ),
@@ -550,6 +556,49 @@ _FILLER_RULES: list[tuple[str, re.Pattern]] = [
             r"\b(?:to be honest|being honest|in all honesty|honest truth|if I'm honest|honestly"
             r"|honest (?:feedback|account|review|assessment|answer|opinion|look|recommendation|reasoning"
             r"|analysis|limits?|view|thoughts?|appraisal|verdict|summary|breakdown))\b",
+            re.IGNORECASE,
+        ),
+    ),
+    # "each bullet carries a claim", "the reference carries the procedure": an abstract object nobody can lift. Certain.
+    ("metaphor-tic", re.compile(r"\bcarr(?:ies|y|ied|ying)\s+(?:nothing\b|%s)" % _CARRY_ABSTRACT, re.IGNORECASE)),
+    # Any other object may be a literal load, signal or payload, so POSSIBLE caveats it.
+    (
+        "metaphor-tic-carries",
+        re.compile(
+            r"\bcarr(?:ies|y|ied|ying)\s+(?!nothing\b|%s)(?:the|a|an|its|their|this|that)\b" % _CARRY_ABSTRACT,
+            re.IGNORECASE,
+        ),
+    ),
+    # "measured rather than guessed", "tested, not guessed": rigour asserted by contrast with a method nobody proposed.
+    (
+        "measured-not-guessed",
+        re.compile(
+            r"\b(?:rather than|instead of|in place of)\s+(?:by\s+)?(?:guess(?:ed|es|ing|work)?|eyeball(?:ed|ing)?)\b"
+            r"|(?:,\s*(?:and\s+)?|\band\s+)not\s+(?:by\s+)?(?:guess(?:ed|ing|work)|eyeball(?:ed|ing))\b"
+            r"|\bguess(?:ed|ing|work)?,?\s+(?:rather than|instead of|not)\s+"
+            r"(?:measur|test|check|verif|count|benchmark|profil)\w*",
+            re.IGNORECASE,
+        ),
+    ),
+    # "multiple names for some of these things": a referent the agent cannot resolve. "some of these" only where it
+    # stands as a pronoun, so "some of these files" is left alone.
+    (
+        "vague-referent",
+        re.compile(
+            r"\b(?:these|those|certain|various|some|other|such) things\b"
+            r"|\bsome of (?:these|those)\b(?=\s+(?:are|is|were|was|have|has|can|may|might|need|needs|will|do|does)\b"
+            r"|\s*[.,;:])",
+            re.IGNORECASE,
+        ),
+    ),
+    # A heading in chat register ("Files worth knowing", "Short version") where a plain label fits ("Key files",
+    # "Summary"). Headings and bold line leads only, so "worth knowing" mid-sentence is left alone.
+    (
+        "odd-heading",
+        re.compile(
+            r"(?m)^(?:#{1,6}[ \t]+|\*\*)(?:the[ \t]+)?(?:short version|long version|in a nutshell"
+            r"|(?:[a-z]+[ \t]+){0,3}worth (?:knowing|reading|noting|remembering|a look)"
+            r"|(?:what|things) you (?:need|should|must) (?:to )?know|need to know)\b",
             re.IGNORECASE,
         ),
     ),
@@ -645,6 +694,11 @@ POSSIBLE = {
     "hard-wrap": "right where the break is meant to render, as in an address or a two-space hard break",
     "chat-residue": "right inside an example of what the agent says to the user",
     "honest-framing": "right where honesty is the subject rather than a frame; still say what to report",
+    "metaphor-tic-carries": "literal for a load, a signal or a payload (the cable carries the signal); a tell when a "
+                            "document, rule or check is given the job",
+    "vague-referent": "fine when the things were named in the sentence before; a tell when the agent has to ask which",
+    "measured-not-guessed": "literal when it reports a real method or tells the agent to check; a tell when it asserts "
+                            "rigour with no method or number beside it",
 }
 # Rules that cannot be argued with, reported under FACTS and marked red on the page. Everything in neither set is
 # probable: reported, never gated, since a skill may mean the word literally.

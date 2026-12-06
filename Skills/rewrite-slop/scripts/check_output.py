@@ -140,6 +140,10 @@ _ANTITHESIS = "(?i)" + "|".join((
      r"\s*(?:you|we|they|i)\s+(?P=verb)\b"),
 ))
 
+# Up to three words, then a noun no one can physically carry: "carrying more than one idea", "carry the sentence's
+# grammar". Shared by the certain and possible "carries" rules so they never both fire on one phrase.
+_CARRY_ABSTRACT = r"(?:[a-z'\N{RIGHT SINGLE QUOTATION MARK}-]+\s+){0,3}?(?:claim|weight|meaning|information|intent|intention|emphasis|decision|verdict|procedure|burden|idea|point|message|argument|logic|nuance|context|insight|implication|assumption|uncertainty|grammar|truth|knowledge|judge?ment|instruction|detail|exemption)(?:s|es)?\b"
+
 REPORT = [
     ("placeholder", r"\[(?:Your |Insert|Describe|TODO)[^\]]*\]|\bINSERT_[A-Z_0-9]+\b|\b\d{4}-XX-XX\b", None),
     # After any sentence end (one or two spaces, or a closing quote) and at a bullet's start. The phrases ending in
@@ -152,9 +156,22 @@ REPORT = [
     ("metaphor-tic", r"(?i)\b(?:smoking[- ]gun|load[- ]bearing|nothing collapses)\b", None),
     # "the code is the contract": the copula shape only, so a legal or API contract in ordinary use is left alone.
     ("metaphor-tic", r"(?i)\b(?:is|are|was|were|becomes?|remains?|as) the contract\b", None),
-    # "carries the procedure", "carries the verdict": an object doing the agent's work. Also a density marker in
-    # GROUPS; named here so the report can point at the phrase.
-    ("metaphor-tic", r"(?i)\bcarr(?:ies|y|ied|ying) (?:the|a|an|its|their|this|that)\b", None),
+    # "every sentence carries a claim", "carries the procedure": an abstract object nobody can lift. Certain; any other
+    # object falls to metaphor-tic-carries below. Also a density marker in GROUPS.
+    ("metaphor-tic", r"(?i)\bcarr(?:ies|y|ied|ying)\s+(?:nothing\b|%s)" % _CARRY_ABSTRACT, None),
+    # The object may be a literal load, signal or payload, so this one is a read with POSSIBLE's caveat.
+    ("metaphor-tic-carries", r"(?i)\bcarr(?:ies|y|ied|ying)\s+(?!nothing\b|%s)(?:the|a|an|its|their|this|that)\b"
+     % _CARRY_ABSTRACT, None),
+    # "measured rather than guessed", "tested, not guessed": rigour asserted by contrast with a method nobody proposed.
+    ("measured-not-guessed", r"(?i)\b(?:rather than|instead of|in place of)\s+(?:by\s+)?(?:guess(?:ed|es|ing|work)?|eyeball(?:ed|ing)?)\b", None),
+    ("measured-not-guessed", r"(?i)(?:,\s*(?:and\s+)?|\band\s+)not\s+(?:by\s+)?(?:guess(?:ed|ing|work)|eyeball(?:ed|ing))\b", None),
+    ("measured-not-guessed", r"(?i)\bguess(?:ed|ing|work)?,?\s+(?:rather than|instead of|not)\s+(?:measur|test|check|verif|count|benchmark|profil)\w*", None),
+    # "multiple names for some of these things": a referent the reader cannot resolve. "some of these" only where it
+    # stands as a pronoun, so "some of these files" is left alone.
+    ("vague-referent", r"(?i)\b(?:these|those|certain|various|some|other|such) things\b|\bsome of (?:these|those)\b(?=\s+(?:are|is|were|was|have|has|can|may|might|need|needs|will|do|does)\b|\s*[.,;:])", None),
+    # A heading in chat register ("Files worth knowing", "Short version") where a plain label fits ("Key files",
+    # "Summary"). Headings and bold line leads only, so "worth knowing" mid-sentence is left alone.
+    ("odd-heading", r"(?i)(?m)^(?:#{1,6}[ \t]+|\*\*)(?:the[ \t]+)?(?:short version|long version|in a nutshell|(?:[a-z]+[ \t]+){0,3}worth (?:knowing|reading|noting|remembering|a look)|(?:what|things) you (?:need|should|must) (?:to )?know|need to know)\b", None),
     # One use is a claim about a build. The tic is reaching for it again; REPEATED sets the floor.
     ("byte-identical", r"(?i)\b(?:byte|bit)[- ]identical\b|\bbyte[- ]for[- ]byte\b", None),
     # Literal in linguistics and NLP, inflation everywhere else. Its own name so POSSIBLE can carry that caveat without
@@ -212,6 +229,9 @@ POSSIBLE = {
     "weasel-source": "a named source may follow in the next sentence, or the claim may be common knowledge",
     "us-spelling": "right as a proper noun (Labor Party, World Health Organization) and in a document for an American reader",
     "corpus-noun": "literal in linguistics and NLP; inflation only for an ordinary set of documents",
+    "metaphor-tic-carries": "literal for a load, a signal or a payload (the cable carries the signal); a tell when a document, rule or check is given the job",
+    "vague-referent": "fine when the things were named in the sentence before; a tell when the reader has to ask which",
+    "measured-not-guessed": "literal when it reports a real method or tells the reader to check; a tell when it asserts rigour with no method or number beside it",
     "emphasis-verb": "literal when something is being emphasised or underlined; filler when it stands in for 'shows'",
     "landing-sentence": "one short closer per document is style; the tic is one per paragraph",
     "contrast-pair": "a clipped 'X is Y. Z is not.' is also plain English when the elided predicate is obvious",
@@ -242,7 +262,7 @@ GROUPS = {
         refusing""",
     "adjudication": """refusal refusals premise ruling precedent verdict verdicts
         obligation caveat remedy symptom asymmetry shortfall hazard idiom
-        disagreement""",
+        disagreement invariant invariants""",
     # scaffolding, substrate, bedrock, nexus and flywheel are deliberately absent:
     # they are Tier 3's guessed metaphor nouns, not words the ranking found, so
     # they have no business inflating a density derived from it.

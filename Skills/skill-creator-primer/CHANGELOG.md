@@ -2,6 +2,11 @@
 
 <!-- AI agents: After completing changes to this project, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. No versioning is required. -->
 
+## 2026-12-07
+
+- New possible `vague-referent` ("some of these things", pronoun "some of these") and probable `odd-heading` ("Files worth knowing", "Short version", "What you need to know"). Synced with rewrite-slop.
+- `carries` + an abstract noun (claim, meaning, information, procedure, nothing...) is now explicitly a `metaphor-tic`; any other "carries the/a" moves to the new possible (`?`) `metaphor-tic-carries`. New possible `measured-not-guessed` ("measured rather than guessed", "tested, not guessed", "instead of guessing", reversed form). Possible rules are listed apart with their caveat and never count toward the no-op rate. Synced with rewrite-slop.
+
 ## 2026-12-06
 
 - Smart punctuation is now a warning SIGNAL that never blocks: dash, curly quote and ellipsis characters anywhere in a skill's referenced Markdown (code and frontmatter included), and `--` used as a dash in prose (spaced, at a line end, or between letters; never before a flag or in a table delimiter row). Scripts are not scanned. The before-and-after cell counts it apart from the no-ops.

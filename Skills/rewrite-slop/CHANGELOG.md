@@ -2,6 +2,11 @@
 
 <!-- AI agents: After completing changes to this project, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. No versioning is required. -->
 
+## 2026-12-07
+
+- From the "Why I Hate AI Documentation" review: new possible `vague-referent` ("some of these things", pronoun "some of these") and probable `odd-heading` ("Files worth knowing", "Short version", "What you need to know"); "invariant" added to the adjudication group. Rubric adds vague referents, ownership one-liners and chat-register headings. Phase 4 adds three questions: a pet word repeated for different things, terms never defined for the reader, and follow-ups the text cannot answer.
+- `carries` + an abstract noun (claim, meaning, information, procedure, nothing...) is a certain `metaphor-tic`; any other "carries the/a" is the new possible (`?`) `metaphor-tic-carries`. New possible `measured-not-guessed` ("measured rather than guessed", "tested, not guessed", "instead of guessing", reversed form). Possible rules show as signals with a caveat and are never counted as findings. SKILL.md rubric updated and its own figurative "carries" reworded.
+
 ## 2026-12-06
 
 Brought across from `skill-creator-primer`'s Oct to Dec changes.

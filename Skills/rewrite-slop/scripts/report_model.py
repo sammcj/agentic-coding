@@ -74,6 +74,12 @@ WHY = {
     "json-tail": "A fragment of the generating tool's output, left in the text.",
     "marketing-adjective": "Praise in place of a fact. State what it does.",
     "math-unicode": "Unicode maths characters used as bold or italic. Use markdown.",
+    "metaphor-tic-carries": "\"Carries the\" giving a document or check the work: say holds, lists or describes.",
+    "vague-referent": "\"Some of these things\": the reader has to ask which. Name them, or cut the sentence.",
+    "odd-heading": "A heading in chat register (\"Files worth knowing\", \"Short version\"). Use the plain label: "
+                   "\"Key files\", \"Summary\".",
+    "measured-not-guessed": "\"Measured rather than guessed\": rigour claimed by contrast with a method nobody proposed. "
+                            "Give the method or the number.",
     "metaphor-tic": "A figure this model reaches for by habit rather than by fit.",
     "byte-identical": "\"Byte-identical\" more than once. Say it once, or say what was compared.",
     "nbsp": "A non-breaking space where an ordinary one belongs.",

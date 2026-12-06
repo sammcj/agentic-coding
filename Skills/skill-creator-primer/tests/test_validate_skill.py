@@ -209,9 +209,52 @@ class FillerDetectionTests(unittest.TestCase):
 
     def test_metaphor_tic_is_flagged(self):
         self.assertEqual(
-            self.categories("# T\n\nThe schema is the contract. Scan the corpus for the smoking gun it carries the weight of.\n"),
-            ["metaphor-tic"] * 4,
+            self.categories("# T\n\nThe schema is the contract. Scan the corpus for the smoking gun.\n"),
+            ["metaphor-tic"] * 3,
         )
+
+    def test_carries_an_abstract_noun_is_a_probable_metaphor_tic(self):
+        for body in ("Every sentence carries a claim.", "Drop the clause carrying no information.",
+                     "Clauses carrying more than one idea.", "These carry the sentence's grammar.",
+                     "The reference carries the procedure.", "Cut what carries nothing."):
+            with self.subTest(body=body):
+                self.assertEqual(self.categories(f"# T\n\n{body}\n"), ["metaphor-tic"])
+        self.assertNotIn("metaphor-tic", vs.POSSIBLE)
+
+    def test_carries_any_other_object_is_possible(self):
+        for body in ("The van carries a heavy load.", "The bullet carries the label."):
+            with self.subTest(body=body):
+                self.assertEqual(self.categories(f"# T\n\n{body}\n"), ["metaphor-tic-carries"])
+        self.assertIn("metaphor-tic-carries", vs.POSSIBLE)
+        self.assertEqual(self.categories("# T\n\nCarry on as before.\n"), [])
+
+    def test_measured_rather_than_guessed_is_possible(self):
+        for body in ("The cap was measured rather than guessed.", "The limits are measured, not guessed.",
+                     "We counted them instead of guessing.", "Every figure was benchmarked, and not guessed.",
+                     "The cap was guessed rather than measured."):
+            with self.subTest(body=body):
+                self.assertEqual(self.categories(f"# T\n\n{body}\n"), ["measured-not-guessed"])
+        self.assertIn("measured-not-guessed", vs.POSSIBLE)
+
+    def test_vague_referent_is_possible(self):
+        for body in ("The codebase uses multiple names for some of these things.", "Some of these are renamed."):
+            with self.subTest(body=body):
+                self.assertEqual(self.categories(f"# T\n\n{body}\n"), ["vague-referent"])
+        self.assertIn("vague-referent", vs.POSSIBLE)
+        self.assertEqual(self.categories("# T\n\nSome of these files are generated.\n"), [])
+
+    def test_odd_heading_is_flagged_only_in_a_heading(self):
+        for body in ("## Files worth knowing", "## The short version", "**Short version:** it works."):
+            with self.subTest(body=body):
+                self.assertEqual(self.categories(f"# T\n\n{body}\n"), ["odd-heading"])
+        self.assertNotIn("odd-heading", vs.POSSIBLE)
+        self.assertEqual(self.categories("# T\n\nThat detail is worth knowing.\n\n## Key files\n"), [])
+
+    def test_plain_guess_and_measure_are_not_flagged(self):
+        for body in ("I guessed the answer on the first try.", "We measured the voltage at each pin.",
+                     "Take a guess at the total."):
+            with self.subTest(body=body):
+                self.assertEqual(self.categories(f"# T\n\n{body}\n"), [])
 
     def test_literal_contract_is_not_flagged(self):
         self.assertEqual(self.categories("# T\n\nRead the contract before signing.\n"), [])

@@ -88,5 +88,84 @@ class Invisible(unittest.TestCase):
         self.assertEqual(co.apply(family, co.SAFE, {}), family)
 
 
+class PossibleRigourAndCarries(unittest.TestCase):
+    """Signals for the reader to weigh, never fixes: each has a literal use the regex cannot tell apart."""
+
+    def names(self, text):
+        return {name for _, name, _ in co.scan(text, co.REPORT)}
+
+    def test_carries_an_abstract_noun_is_a_certain_metaphor_tic(self):
+        for text in ("Every sentence carries a claim.", "Drop the clause carrying no information.",
+                     "Clauses carrying more than one idea.", "These carry the sentence's grammar.",
+                     "The reference carries the procedure.", "Cut what carries nothing.", "It carries the weight of it."):
+            with self.subTest(text=text):
+                self.assertEqual(self.names(text), {"metaphor-tic"})
+        self.assertNotIn("metaphor-tic", co.POSSIBLE)
+
+    def test_carries_any_other_object_is_a_possible_read(self):
+        for text in ("The van carries a heavy load.", "The bullet carries the label."):
+            with self.subTest(text=text):
+                self.assertEqual(self.names(text), {"metaphor-tic-carries"})
+        self.assertIn("metaphor-tic-carries", co.POSSIBLE)
+        self.assertEqual(self.names("Carry on as before."), set())
+
+    def test_measured_rather_than_guessed_shapes(self):
+        for text in ("The threshold was measured rather than guessed.",
+                     "The limits are measured, not guessed.",
+                     "We counted them instead of guessing.",
+                     "Every figure was benchmarked, and not guessed.",
+                     "The cap was guessed rather than measured."):
+            with self.subTest(text=text):
+                self.assertIn("measured-not-guessed", self.names(text))
+        self.assertIn("measured-not-guessed", co.POSSIBLE)
+
+    def test_plain_guess_and_measure_are_left_alone(self):
+        for text in ("I guessed the answer on the first try.", "We measured the voltage at each pin.",
+                     "Take a guess at the total."):
+            with self.subTest(text=text):
+                self.assertNotIn("measured-not-guessed", self.names(text))
+
+    def test_cli_prints_both_under_the_possible_marker(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as fh:
+            fh.write("The van carries a heavy load. The cap was measured rather than guessed.\n")
+        try:
+            out = subprocess.run([sys.executable, co.__file__, fh.name], capture_output=True, text=True).stdout
+        finally:
+            os.unlink(fh.name)
+        for name in ("metaphor-tic-carries", "measured-not-guessed"):
+            hits = [ln for ln in out.splitlines() if name in ln and "(L" in ln]
+            self.assertTrue(hits, out)
+            self.assertTrue(all(": ? " in ln for ln in hits), out)
+
+
+class VagueReferentsAndHeadings(unittest.TestCase):
+    def names(self, text):
+        return {name for _, name, _ in co.scan(text, co.REPORT)}
+
+    def test_vague_referent_is_a_possible_read(self):
+        for text in ("The codebase uses multiple names for some of these things.", "Various things can go wrong.",
+                     "Some of these are renamed."):
+            with self.subTest(text=text):
+                self.assertIn("vague-referent", self.names(text))
+        self.assertIn("vague-referent", co.POSSIBLE)
+        for text in ("Some of these files are generated.", "Things changed after the rename."):
+            with self.subTest(text=text):
+                self.assertNotIn("vague-referent", self.names(text))
+
+    def test_odd_heading_is_flagged_only_in_a_heading(self):
+        for text in ("## Files worth knowing\n", "### The short version\n", "## What you need to know\n",
+                     "**Short version:** it works.\n"):
+            with self.subTest(text=text):
+                self.assertIn("odd-heading", self.names(text))
+        self.assertNotIn("odd-heading", co.POSSIBLE)
+        for text in ("## Summary\n", "That detail is worth knowing.\n", "## Key files\n"):
+            with self.subTest(text=text):
+                self.assertNotIn("odd-heading", self.names(text))
+
+    def test_invariant_counts_in_the_adjudication_group(self):
+        self.assertIn("invariant", co.GROUPS["adjudication"].split())
+        self.assertIn("invariants", co.GROUPS["adjudication"].split())
+
+
 if __name__ == "__main__":
     unittest.main()

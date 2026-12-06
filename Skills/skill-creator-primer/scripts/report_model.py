@@ -110,6 +110,12 @@ WHY = {
     "filler-verb": "A verb reaching for weight it does not carry. Name the action: "
                    "'use', 'add', 'read', 'run'.",
     "metaphor-tic": "A figure the model reaches for by habit. Say what the thing is or does.",
+    "metaphor-tic-carries": "\"Carries the\" giving a document or check the work. Say holds, lists or describes.",
+    "vague-referent": "\"Some of these things\": the agent has to ask which, and cannot. Name them, or cut the line.",
+    "odd-heading": "A heading in chat register (\"Files worth knowing\", \"Short version\"). Use the plain label: "
+                   "\"Key files\", \"Summary\".",
+    "measured-not-guessed": "\"Measured rather than guessed\": rigour claimed by contrast with a method nobody "
+                            "proposed. Give the method or the number, or cut it.",
     "byte-identical": "\"Byte-identical\" more than once. Say it once, or say what was compared.",
     "negation-antithesis": "A not-X-but-Y contrast. Apply the swap test - if the "
                            "reversal reads as well, the contrast carries nothing. "
