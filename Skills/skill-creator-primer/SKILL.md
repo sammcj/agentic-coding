@@ -21,7 +21,7 @@ Route to an entry point by the task in front of you (which-one routing per "Rout
 
 - Creating a new skill -> start at "Capture Intent from Conversation" and work forward.
 - Editing an existing skill -> the sections covering what you're changing, then the "Self-Review Protocol".
-- Reviewing a skill, or a diff to one -> "Reviewing a Skill".
+- Reviewing a skill or custom agent, or a diff to one -> "Reviewing a Skill or Custom Agent".
 - Tuning a description or its triggering -> "Writing Effective Descriptions".
 - Producing a report, page or visual of a skill's findings -> `references/html-report.md`.
 
@@ -386,21 +386,30 @@ After creating or updating a skill, you **MUST** always perform a critical self-
 8. Frame guidance positively to avoid the pink elephant effect (see Skill Writing Tips)
 9. Deterministic tools are used for deterministic outcomes. If a script can perform a task, have the agent call that script rather than relying on interpreted instructions.
 10. If the skill has evals, the evals are up to date and run without issue.
-11. For a newly created skill: once the steps above pass, dispatch a fresh-context sub-agent (not a fork - see "Skills vs Custom Agents") to activate the skill-creator-primer and skill-creator skills and review the new skill read-only per "Reviewing a Skill" below, returning graded findings. Action the spec and primer violations, decide each judgement call, then re-validate; one round is the default. Without sub-agents, ask the user to run the review in a fresh session.
+11. For a newly created skill: once the steps above pass, dispatch a fresh-context sub-agent (not a fork - see "Skills vs Custom Agents") to activate the skill-creator-primer and skill-creator skills and review the new skill read-only per "Reviewing a Skill or Custom Agent" below, returning graded findings. Action the spec and primer violations, decide each judgement call, then re-validate; one round is the default. Without sub-agents, ask the user to run the review in a fresh session.
 12. Re-run the validator if any step after 4 changed the skill; the review closes on a passing gate.
 
-## Reviewing a Skill
+## Reviewing a Skill or Custom Agent
 
-The review criteria are the same whether the skill is yours or someone else's. Read the full skill (SKILL.md plus every referenced file) before judging any diff - a clean-looking edit can duplicate or contradict a reference you haven't seen. Then:
+The review criteria are the same whether the skill is yours or someone else's. Read the full skill (SKILL.md plus every referenced file) before judging any diff - a clean-looking edit can duplicate or contradict a reference you haven't seen. Without sub-agents, do approach steps 1-2 before that read.
 
-1. Dispatch the logic review: a fresh-context, read-only sub-agent given the primer's `references/logic-review.md`, the skill's path, the diff if any, and whether the skill is the user's own. Run the steps below while it works; without sub-agents, run it yourself last. Skip it for a diff that leaves steps, branches and scripts untouched.
-2. Validate mechanically - see "Validating a Skill" (spec and token budget).
-3. Diagnose against "Failure Modes"; report each finding by mode, with its cure.
-4. If the description changed, hold it to the "Skill Description Checklist" and "Check for Description Trigger Conflicts"; run the skill's trigger evals only when over- or under-triggering is in question - they are a tuning aid, not a gate.
-5. For a diff, confirm the description and reference pointers still match the skill's branches after the change (see "How Skills Actually Work").
-6. Merge duplicates, then grade every finding: spec violation, primer violation (cite the section), or judgement call. A confirmed logic finding grades as primer, citing its check. Only spec and primer block.
-7. Open the report, fixed or not, with up to 5 **themes**, worst first: each one sentence naming, in the skill's own terms, a cause several findings share and its cost to the agent. No line numbers or individual findings; none when the findings share no cause. For several skills, theme the set and name the skills each hits.
+Three passes, each judging something different:
 
-Fix what you find by default, except a logic finding that changes what the skill does: put that to the user first, with its failure scenario. Report the graded findings instead when the situation is review-only - you have no write tools (a critical-review sub-agent), or the fixes belong to the contribution's author. Self-review inherits the author's assumptions - use fresh eyes or a fresh-context agent (see "Skills vs Custom Agents").
+- **Approach** (sub-agent, `references/approach-review.md`): does the overall approach suit the problem, or would an expert solve it differently today?
+- **Logic** (sub-agent, `references/logic-review.md`): do the steps, branches and scripts deliver what the description promises?
+- **Form** (main agent, steps below): spec, token budget, wording, description, best practices and common pitfalls.
+
+Dispatch approach and logic in parallel as fresh-context, read-only sub-agents, each given its reference, the skill's path, the diff if any, and whether the skill is the user's own. Run the form pass while they work. Without sub-agents, run form, then logic, then the rest of approach. Skip approach and logic for a diff that leaves steps, branches and scripts untouched.
+
+Form pass, then merge:
+
+1. Validate mechanically - see "Validating a Skill" (spec and token budget). For a custom agent, skip the validator (it targets SKILL.md) and check its tool list is the least the job needs.
+2. Check best practices and pitfalls against "Skill Writing Tips", "What to Not Include in a Skill" and "Failure Modes"; report each failure-mode finding by mode, with its cure.
+3. If the description changed, hold it to the "Skill Description Checklist" and "Check for Description Trigger Conflicts"; run the skill's trigger evals only when over- or under-triggering is in question - they are a tuning aid, not a gate.
+4. For a diff, confirm the description and reference pointers still match the skill's branches after the change (see "How Skills Actually Work").
+5. Merge duplicates across all three passes, then grade every finding: spec violation, primer violation (cite the section), or judgement call. A confirmed logic or approach finding grades as primer, citing its check or the evidence; any other approach finding is a judgement call. Only spec and primer block.
+6. Open the report, fixed or not, with up to 5 **themes**, worst first: each one sentence naming, in the skill's own terms, a cause several findings share and its cost to the agent. No line numbers or individual findings; none when the findings share no cause. For several skills, theme the set and name the skills each hits.
+
+Read the approach result before fixing form findings - polishing a design that is about to change is wasted work. Fix what you find by default, except a logic or approach finding that changes what the skill does: put that to the user first, with its failure scenario or cost. Report the graded findings instead when the situation is review-only - you have no write tools (a critical-review sub-agent), or the fixes belong to the contribution's author. Self-review inherits the author's assumptions - use fresh eyes or a fresh-context agent (see "Skills vs Custom Agents").
 
 Remember: **Less is more. Skills MUST be concise! When in doubt write skill content in a TLDR format.**

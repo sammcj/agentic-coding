@@ -16,13 +16,13 @@ RANK = {"certain": 0, "probable": 1, "possible": 2}
 LEVELS = {"fail": ("Fail", "certain", 0), "work": ("Needs work", "probable", 1), "judge": ("Pass", "", 2)}
 CELLS = ("budget", "structure", "wording", "agent review")  # shown as written, as the chip and reason labels
 VERDICT_REASONS = 3
-MAX_THEMES = 5  # the primer's "Reviewing a Skill" cap: more stops being a summary
+MAX_THEMES = 5  # the primer's "Reviewing a Skill or Custom Agent" cap: more stops being a summary
 # Lexical no-ops need work from 2 per 1000 words, and never on fewer than 3 hits. Calibrated over 64 installed skills:
 # over half carry none, and 2.0 flags the top 8%, where the words are a habit rather than a slip.
 NOOP_RATE, NOOP_LEAST = 2.0, 3
 SPEC_SKIPPED = "Spec checks skipped"
 
-# The primer's own review grades (Reviewing a Skill), placed on the ramp for colour. Spec and primer violations block;
+# The primer's own review grades (Reviewing a Skill or Custom Agent), placed on the ramp for colour. Spec and primer violations block;
 # a judgement call is the agent's read and carries the possible step's caveat.
 GRADES = {"spec": "certain", "primer": "probable", "judgement": "possible"}
 
@@ -60,7 +60,7 @@ def load_agent_findings(path):
         if not isinstance(themes, list) or not all(isinstance(t, str) and t.strip() for t in themes):
             raise ValueError("--findings: \"themes\" must be an array of non-empty strings")
         if len(themes) > MAX_THEMES:
-            raise ValueError("--findings: %d themes, at most %d (Reviewing a Skill)" % (len(themes), MAX_THEMES))
+            raise ValueError("--findings: %d themes, at most %d (Reviewing a Skill or Custom Agent)" % (len(themes), MAX_THEMES))
         themes = [t.strip() for t in themes]
         data = data.get("findings", [])
     if not isinstance(data, list):

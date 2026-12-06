@@ -2,7 +2,7 @@
 name: openspec-bootstrap
 description: Use when setting up OpenSpec in a repo for the first time, or editing a repo's `openspec/config.yaml` or project schema
 metadata:
-  version: 2026-10-30
+  version: 2026-12-07
 ---
 
 The config steers every artifact agents write later. Its main job is keeping a change's artifacts at the outcome level. Artifacts that prescribe implementation detail go stale as soon as the implementation drifts, and agents then spend effort resyncing them. The template's `context` states that principle, with contracts as the one exception.
@@ -28,7 +28,7 @@ The config steers every artifact agents write later. Its main job is keeping a c
 - Rules are appended to the schema's artifact instructions (`openspec/schemas/lean/schema.yaml`). Those already cover spec scope, user decisions, per-task verification, per-group tests and size targets. Write rules only for what the repo needs beyond them. A rule that contradicts the schema gets half-followed; edit the project's schema copy instead.
 - Every rule tends to add a section to every change. Prefer limits ("only when ...") to requests ("include ...").
 - Size targets in lines don't bind: agents write long lines. Use words.
-- `lean` is a fork of OpenSpec 1.15.0's `spec-driven`. After an OpenSpec upgrade, compare it with `openspec schema fork spec-driven` output and carry over upstream fixes. `lean` keeps prose unwrapped while upstream wraps it, so compare with `git diff --no-index --word-diff`.
+- `lean` is a fork of OpenSpec 2.3.0's `spec-driven`. After an OpenSpec upgrade, compare it with `openspec schema fork spec-driven` output and carry over upstream fixes. `lean` keeps prose unwrapped while upstream wraps it, so compare with `git diff --no-index --word-diff`.
 - `context` should point to files (CLAUDE.md, decision docs) rather than copying their commands or facts, which then drift.
 - `operations` supports only `apply` and `archive`. OpenSpec only warns about other keys at instruction time, so a YAML parse misses them.
 - Explore reads only `context` and `rules`. Behaviour wanted outside a single artifact or apply/archive goes in `context`.

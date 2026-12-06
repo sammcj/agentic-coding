@@ -15,7 +15,7 @@ Writes one self-contained HTML file and prints the absolute path.
 
 ## Passing your findings
 
-When you reviewed the skill (see "Reviewing a Skill"), pass your themes and graded findings with `--findings`, a JSON file or `-` for stdin. Themes sit under the verdict and lead the brief; findings get their own cell and brief section, and spec and primer grades fail the verdict. A bare findings array also works:
+When you reviewed the skill (see "Reviewing a Skill or Custom Agent"), pass your themes and graded findings with `--findings`, a JSON file or `-` for stdin. Themes sit under the verdict and lead the brief; findings get their own cell and brief section, and spec and primer grades fail the verdict. A bare findings array also works:
 
 ```json
 {"themes": ["Prose restates what the scripts already check."],
