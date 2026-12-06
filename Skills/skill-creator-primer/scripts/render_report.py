@@ -18,7 +18,7 @@ the detector:
   the raw line for the matched text instead would mark occurrences the detector
   excluded: a word inside backticks, or a sentence-initial rule matching
   mid-sentence.
-- _bold and _invisible hand over their spans already placed, and marked_source
+- _bold, _invisible and _smart hand over their spans already placed, and marked_source
   marks those and no others. Rescanning the page's text for bold would mark the
   bullet leads the rate deliberately exempts, and the row would then name a
   count the document disagrees with. Bold is one row however many spans it
@@ -250,8 +250,8 @@ def findings_block(found):
     emphasis = [f for f in found if f.kind == "em"]
     if not terms and not emphasis:
         return ('<p id="why" class="why" hidden></p>'
-                '<p class="empty">No lexical no-ops, American spellings, bold abuse or invisible '
-                'characters found.</p>')
+                '<p class="empty">No lexical no-ops, American spellings, bold abuse, invisible characters or '
+                'smart punctuation found.</p>')
     # The bold row's bar reads against the abuse threshold, not against the term counts: a rate of 6 and a word used 6
     # times are not the same measurement, and sharing one scale would let the larger number silently set the other's.
     rows = "".join('<tr class="pick em" data-term="%s" data-why="%s" title="%s">'
@@ -331,6 +331,7 @@ def compare_block(baseline, skill_dir, use_tiktoken=False):
     pre-compression snapshot. Same measurements, both sides."""
     def measure(target):
         sized = per_file_tokens(target, use_tiktoken)
+        filler = vs._filler(Path(target))
         _pct, skill_blobs, ref_blobs, long_code, dense, _wrapped = vs._structure(Path(target))
         return {
             "load": worst_case_load(sized),
@@ -338,7 +339,9 @@ def compare_block(baseline, skill_dir, use_tiktoken=False):
             "blobs": len(skill_blobs) + len(ref_blobs),
             "dense": len(dense),
             "code": len(long_code),
-            "filler": len(vs._filler(Path(target))),
+            # The text report's no-ops: possible rules and punctuation are listed apart, so they are counted apart.
+            "filler": len([f for f in filler if f[0] not in vs.POSSIBLE and f[0] not in vs.PLAIN_ONLY]),
+            "plain": len(vs._smart(Path(target))) + len([f for f in filler if f[0] in vs.PLAIN_ONLY]),
             "when": len(vs._redundant_sections(Path(target))),
             "tables": len(vs._prose_tables(Path(target))),
         }
@@ -348,14 +351,15 @@ def compare_block(baseline, skill_dir, use_tiktoken=False):
            _pair("SKILL.md tokens", was["skill"], now["skill"])]
     for key, label in (("when", '"when to use" sections'), ("blobs", "blobs"),
                        ("dense", "dense runs"), ("tables", "prose tables"),
-                       ("code", "long code blocks"), ("filler", "lexical no-ops")):
+                       ("code", "long code blocks"), ("filler", "lexical no-ops"),
+                       ("plain", "smart punctuation")):
         if was[key] or now[key]:
             out.append(_pair(label, was[key], now[key]))
     return "".join(out)
 
 
 def marked_source(skill_dir, blobs, long_code, filler, emphasis=None, dense=(), invisible=(),
-                  redundant=(), desc_span=None, tables=(), desc_words=0, rows=None, wrapped=()):
+                  redundant=(), desc_span=None, tables=(), desc_words=0, rows=None, wrapped=(), smart=()):
     """Every loadable file, one block per line, flagged spans marked in place."""
     spans = {}
     labels = {}
@@ -391,6 +395,9 @@ def marked_source(skill_dir, blobs, long_code, filler, emphasis=None, dense=(), 
     # Only lines the detector reported are re-scanned for spans, so the page can never mark a line the text report left
     # out.
     flagged = {(str(rel), lineno) for _category, rel, lineno, _hit in filler}
+    # Only these lines are scanned for wording. A line flagged for a placed span alone (bold, an invisible or smart
+    # character) may sit in a fence or the frontmatter, which the detector never scans for wording.
+    scanned = set(flagged)
     # Bold spans arrive already placed, from the scan that counted them: the page marks the ones the rate is made of,
     # not every bold it can find, so the exempt bullet leads stay unmarked.
     bold = {}
@@ -398,16 +405,17 @@ def marked_source(skill_dir, blobs, long_code, filler, emphasis=None, dense=(), 
         bold.setdefault((rel, lineno), []).append(
             (start, end, "bold-emphasis", "bold-emphasis"))
         flagged.add((rel, lineno))
-    for rel, lineno, start, end, name in invisible:
-        bold.setdefault((rel, lineno), []).append((start, end, name, "invisible"))
-        flagged.add((rel, lineno))
+    for rule, chars in (("invisible", invisible), ("smart-punctuation", smart)):
+        for rel, lineno, start, end, name in chars:
+            bold.setdefault((rel, lineno), []).append((start, end, name, rule))
+            flagged.add((rel, lineno))
 
     out = []
     for index, (rel, path) in enumerate(loadable_files(skill_dir)):
         out.append('<h3 class="file" id="%s">%s</h3><pre>' % (anchor(index, 0), e(rel)))
         text = path.read_text(encoding="utf-8-sig", errors="ignore")
         for lineno, line in enumerate(text.splitlines(), start=1):
-            marked = (mark_line(line, bold.get((rel, lineno), ()))
+            marked = (mark_line(line, bold.get((rel, lineno), ()), scan=(rel, lineno) in scanned)
                       if (rel, lineno) in flagged else e(line))
             kind = spans.get((rel, lineno), "")
             # A shaded line names the rule before its reason, so hovering or clicking the block answers "which rule"
@@ -448,7 +456,7 @@ def filler_spans(line):
     return sorted(found)
 
 
-def mark_line(line, extra=()):
+def mark_line(line, extra=(), scan=True):
     """Escape one source line, wrapping each span the detector flagged on it.
 
     `extra` carries spans placed elsewhere - bold, scanned across the whole skill
@@ -463,7 +471,7 @@ def mark_line(line, extra=()):
     Each mark also carries its rule's reason, so clicking a word in the document
     answers what is wrong with it without a trip back to the list.
     """
-    spans = sorted(list(filler_spans(line)) + list(extra))
+    spans = sorted((list(filler_spans(line)) if scan else []) + list(extra))
     if not spans:
         return e(line)
     kept = []
@@ -509,6 +517,7 @@ def render(skill_dir, against=None, use_tiktoken=False, agent=None, themes=()):
     filler = vs._filler(skill_dir)
     emphasis = vs._bold(skill_dir)
     invisible = vs._invisible(skill_dir)
+    smart = vs._smart(skill_dir)
     redundant = vs._redundant_sections(skill_dir)
     tables = vs._prose_tables(skill_dir)
     # (words, (first line, last line), (threshold, what the threshold is called)) or None when the description is
@@ -522,7 +531,8 @@ def render(skill_dir, against=None, use_tiktoken=False, agent=None, themes=()):
         description = (desc_words, desc_span, over)
     # Invisible characters join the term list in the filler's shape, so they tally, rank and brief like any term;
     # their marks are placed from the spans, as bold's are.
-    hits = filler + [("invisible", rel, lineno, name) for rel, lineno, _s, _e, name in invisible]
+    hits = (filler + [("invisible", rel, lineno, name) for rel, lineno, _s, _e, name in invisible]
+            + [("smart-punctuation", rel, lineno, name) for rel, lineno, _s, _e, name in smart])
     index_of = {rel: i for i, (rel, _path) in enumerate(loadable_files(skill_dir))}
     _lines, rating, advice, driver_is_main, within_budget = vs._budget(skill_dir, use_tiktoken)
     ceiling, _justified = vs.declared_token_budget(
@@ -596,7 +606,7 @@ def render(skill_dir, against=None, use_tiktoken=False, agent=None, themes=()):
         "themes": themes_block(themes),
         "source": marked_source(skill_dir, blobs, long_code, filler, emphasis, dense, invisible,
                                 redundant, desc_span if description else None, tables, desc_words,
-                                rows, wrapped),
+                                rows, wrapped, smart),
         "brief": e(brief(skill_dir, load, sized, ceiling, within_budget, spec, found, agent, issues, themes)),
     }
 
@@ -637,8 +647,10 @@ def main() -> None:
     # covers a machine without one.
     downloads = Path.home() / "Downloads"
     out = Path(args.out) if args.out else (downloads if downloads.is_dir() else Path(tempfile.gettempdir())) / name
-    if out.is_dir():
-        out = out / name  # -o took a directory: name the file rather than refusing
+    # -o naming a directory, existing or not (a trailing separator, or no suffix): the report goes inside it.
+    # An existing extensionless file or device (/dev/null) stays a file.
+    if args.out and (out.is_dir() or args.out.endswith(("/", os.sep)) or (not out.suffix and not out.exists())):
+        out = out / name
     page = render(skill_dir, args.against, args.tiktoken, agent, themes)
     # A sandboxed agent often sees Downloads but cannot write to it, so the default retries in the temp directory. An
     # explicit -o is the user's choice and is never second-guessed.

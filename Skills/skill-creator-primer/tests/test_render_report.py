@@ -135,7 +135,8 @@ class MarkCountTests(unittest.TestCase):
     def test_clean_skill_says_so_and_keeps_the_caption(self):
         # The page's JS binds unconditionally to #why; dropping it on a clean skill would break every other interaction.
         page, _ = self.render("# H\n\nA plain line of body text.\n")
-        self.assertIn("No lexical no-ops, American spellings, bold abuse or invisible characters found.", page)
+        self.assertIn("No lexical no-ops, American spellings, bold abuse, invisible characters or smart punctuation "
+                      "found.", page)
         self.assertIn('id="why"', page)
         self.assertNotIn("<input", page)
 
@@ -346,6 +347,16 @@ class CompareCellTests(unittest.TestCase):
         self.assertEqual(pairs["blobs"], (1, 0))
         self.assertEqual(pairs["lexical no-ops"], (1, 0))
         self.assertGreater(pairs["SKILL.md tokens"][0], pairs["SKILL.md tokens"][1])
+
+    def test_no_op_count_matches_the_text_report_and_punctuation_counts_apart(self):
+        # Possible rules and punctuation are not no-ops in the text report, so the cell must not count them as such.
+        with tempfile.TemporaryDirectory() as tmp:
+            before = build_skill(Path(tmp), "# H\n\nFeel free to ask. Run it\u2014now -- then robust.\n",
+                                 name="before")
+            after = build_skill(Path(tmp), "# H\n\nShort.\n", name="after")
+            pairs = self.pairs(rr.render(after, against=before))
+        self.assertEqual(pairs["lexical no-ops"], (1, 0))
+        self.assertEqual(pairs["smart punctuation"], (2, 0))
 
     def test_no_compare_cell_without_against(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -806,6 +817,24 @@ class InvisibleMarkTests(unittest.TestCase):
         page = rr.render(skill_dir)
         self.assertRegex(page, r'<mark class="inv" data-conf="certain" data-term="u\+feff byte-order mark"[^>]*>U\+FEFF</mark>')
 
+    def test_smart_punctuation_is_marked_probable_as_itself(self):
+        page = self.render("# H\n\n```\nRun it\u2014now.\n```\n")
+        self.assertRegex(page, r'<mark class="" data-conf="probable" data-term="u\+2014 em dash"[^>]*>\u2014</mark>')
+
+    def test_smart_punctuation_gets_a_row_a_brief_line_and_leaves_the_verdict_a_pass(self):
+        page = html.unescape(self.render("# H\n\nRun it\u2014now.\n"))
+        self.assertIn('<tr class="pick probable" data-term="u+2014 em dash"', page)
+        fix = page.split("Findings, fix these:")[1].split("Possible, read before changing:")[0]
+        self.assertIn("- smart-punctuation,", fix)
+        self.assertRegex(page, r'<div class="verdict[^"]*">Pass')
+
+    def test_a_marked_character_in_code_does_not_mark_the_wording_around_it(self):
+        # The detector skips fences and frontmatter for wording, so the page must too, even on a line it marks.
+        page = self.render("# H\n\n```\ngit checkout -- f  # \u201cx\u201d, prior to commit\n```\n")
+        self.assertIn('data-term="u+201c left double quote"', page)
+        self.assertNotIn('data-head="padding"', page)
+        self.assertNotIn('data-head="double-dash"', page)
+
     def test_it_is_found_inside_a_fence_the_no_ops_skip(self):
         page = self.render("# H\n\n```\nls\u00a0-la\n```\n")
         self.assertIn('data-term="u+00a0 no-break space"', page)
@@ -889,6 +918,26 @@ class CommandLineTests(unittest.TestCase):
             result = self.run_cli(str(skill_dir), "-o", str(target))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(Path(result.stdout.strip()), (target / "named.skill-report.html").resolve())
+
+    def test_out_naming_a_new_directory_puts_the_file_inside(self):
+        # A directory that does not exist yet is named by a trailing separator or by having no suffix; without this the
+        # report was written as an extensionless file called "reports".
+        for given in ("reports/", "reports"):
+            with self.subTest(given=given), tempfile.TemporaryDirectory() as tmp:
+                skill_dir = build_skill(Path(tmp), "# H\n\nShort.\n", name="named")
+                result = self.run_cli(str(skill_dir), "-o", str(Path(tmp)) + "/" + given)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(Path(result.stdout.strip()), (Path(tmp) / "reports" / "named.skill-report.html").resolve())
+
+    def test_out_naming_an_existing_extensionless_file_writes_that_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = build_skill(Path(tmp), "# H\n\nShort.\n")
+            target = Path(tmp) / "report"
+            target.write_text("old")
+            result = self.run_cli(str(skill_dir), "-o", str(target))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(Path(result.stdout.strip()), target.resolve())
+            self.assertTrue(target.read_text().startswith("<!doctype html>"))
 
     def test_an_unwritable_output_path_is_one_line_not_a_traceback(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1292,6 +1341,10 @@ class AssessTests(unittest.TestCase):
     def test_facts_need_work(self):
         for f in (self.block("redundant"), self.block("blob"), self.block("specw"), self.term("invisible")):
             self.assertEqual(self.levels([f])[0][0], "work", f.kind)
+
+    def test_possible_rules_and_punctuation_never_raise_the_verdict(self):
+        for rule in ("chat-residue", "honest-framing", "smart-punctuation", "double-dash"):
+            self.assertEqual(self.levels([self.term(rule, 40)], words=100), [("judge", "wording")], rule)
 
     def test_reference_blobs_need_work_only_from_the_warning_count(self):
         ref = self.block("blob", where="references/r.md:3")

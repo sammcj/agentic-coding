@@ -59,7 +59,7 @@ Tool selection: match the tool from the user's prompt against the aliases above.
    - One line on why it matters or when you'd reach for it.
    - A doc link (from the profile's Feature Link Table, or the release page itself) when the feature is non-trivial.
 
-   Apply the profile's **Out of Scope** list to drop low-signal entries. Apply the profile's **Gotchas** when deciding how to parse, group, or flag things. Keep tone dense and direct. Flag anything experimental, breaking, or schema-affecting prominently.
+   Apply the profile's **Out of Scope** list to drop low-signal entries. Apply the profile's **Gotchas** when deciding how to parse, group, or flag things. Keep tone dense and direct. Use plain punctuation (`-` for dashes, straight quotes, `...`) even where the changelog uses typographic forms. Flag anything experimental, breaking, or schema-affecting prominently.
 
 6. **Persist state.** Use `Edit` (or `Write` if the output file doesn't yet exist) to update the tool's output file:
    - Set `last_seen_version` in the frontmatter to the latest version from the fetched changelog (the single newest one, even if the summary covers a range).

@@ -21,7 +21,7 @@ body { margin: 0; background: var(--ground); color: var(--ink);
 /* The panel beside the skill, not above it: a term is clicked in the findings
    and read in the source, and a stacked board put the two an entire screen
    apart. Each column scrolls on its own so neither scrolls the other away. */
-.board { display: grid; grid-template-columns: minmax(440px, 41%) 1fr;
+.board { display: grid; grid-template-columns: minmax(440px, 33%) 1fr;
          grid-template-rows: auto minmax(0, 1fr) auto;
          gap: var(--rule); padding: var(--rule); height: 100vh; }
 .cell { border: var(--rule) solid var(--ink); padding: 9px 12px; min-width: 0; }
@@ -264,9 +264,6 @@ body.sel tr.pick.on td { background: var(--fill); }
    from it. It fades, so the page is not left carrying a second permanent highlight. */
 .flash { animation: flash 1.1s ease-out; }
 @keyframes flash { from { background: var(--fill); border-left-color: var(--accent); } }
-/* On a 2K-wide window the source pane ran lines near 200 characters, too long to track back to the next one. Browser
-   zoom stays the way to make text larger: the layout already reflows for it. */
-.doc pre { max-width: 130ch; }
 @media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
 tr.here td { background: var(--fill); box-shadow: inset 2px 0 0 var(--accent); }
 .empty { color: var(--muted); font: 400 13px var(--mono); }

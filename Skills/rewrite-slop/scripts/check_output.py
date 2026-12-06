@@ -74,8 +74,10 @@ REVIEW = [
     ("em-dash", r"\s*—\s*", ", "),
     ("en-dash", r"\s*–\s*", ", "),
     # word chars either side, so a markdown table separator is never touched
-    # Spaced between words, or unspaced between letters: "warm--it". Digits are left out, since "10--20" is a range.
-    ("double-dash", r"(?<=\w)\s+--\s+(?=\w)|(?<=[^\W\d])--(?=[^\W\d])", ", "),
+    # Standalone between spaces, at a line end, or unspaced between letters: "warm--it". Not before a token starting
+    # with - or | (an option terminator before a flag, a table delimiter row), nor between digits ("10--20" is a range).
+    ("double-dash", r"(?m)[ \t]+--[ \t]*$", ","),
+    ("double-dash", r"[ \t]+--[ \t]+(?![-|\s])|(?<=[^\W\d])--(?=[^\W\d])", ", "),
     ("times-sign", r"(?<=\s)×(?=\s)", "x"),
     ("phrase-swap", r"(?i)\bin order to\b", _swap("to")),
     ("phrase-swap", r"(?i)\bdue to the fact that\b", _swap("because")),

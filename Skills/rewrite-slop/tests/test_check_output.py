@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections import Counter
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import check_output as co
@@ -41,6 +42,16 @@ class Residue(unittest.TestCase):
                            ("Here is an honest look at the cache.", "honest-framing")):
             with self.subTest(text=text):
                 self.assertIn(rule, rules(text))
+
+    def test_double_dash_in_every_prose_shape_is_replaced(self):
+        dash = [r for r in co.REVIEW if r[0] == "double-dash"]
+        for text, want in (("**Label** -- text", "**Label**, text"), ("See [it](x.md) -- then", "See [it](x.md), then"),
+                           ("Line ends --\nnext", "Line ends,\nnext"), ("warm--it", "warm, it")):
+            with self.subTest(text=text):
+                self.assertEqual(co.apply(text, dash, Counter()), want)
+        for text in ("Pass -- --watch to it", "| -- | -- |", "Pages 10--20"):
+            with self.subTest(text=text):
+                self.assertEqual(co.apply(text, dash, Counter()), text)
 
     def test_unspaced_double_dash_between_words(self):
         hits = {name for _, name, _ in co.scan("The cache is warm--it holds forty rows.", co.REVIEW)}

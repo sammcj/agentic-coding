@@ -139,6 +139,67 @@ class FillerDetectionTests(unittest.TestCase):
             ["opener"],
         )
 
+    def test_opener_leading_a_list_item_is_flagged(self):
+        """Skills are mostly bullets, so an opener after a list marker is the common case."""
+        self.assertEqual(self.categories("# T\n\n- Additionally, check the logs.\n"), ["opener"])
+
+    def test_opener_phrase_counts_only_before_its_comma(self):
+        self.assertEqual(self.categories("# T\n\nRun it. With this in mind, stop.\n"), ["opener"])
+        self.assertEqual(self.categories("# T\n\nIn light of this change the cache is stale.\n"), [])
+
+    def test_padding_phrase_is_flagged(self):
+        self.assertEqual(self.categories("# T\n\nRead the file in order to find the key.\n"), ["padding"])
+
+    def test_chat_residue_is_flagged_as_possible(self):
+        self.assertEqual(self.categories("# T\n\nFeel free to ask the user.\n"), ["chat-residue"])
+        self.assertIn("chat-residue", vs.POSSIBLE)
+
+    def test_honest_framing_is_flagged_as_possible(self):
+        self.assertEqual(self.categories("# T\n\nGive an honest assessment of the diff.\n"), ["honest-framing"])
+        self.assertIn("honest-framing", vs.POSSIBLE)
+
+    def test_double_dash_in_prose_is_flagged_and_a_flag_is_not(self):
+        self.assertEqual(self.categories("# T\n\nRun it -- then stop.\n\nPass --report-only to it.\n"),
+                         ["double-dash"])
+
+    def test_double_dash_is_flagged_in_every_prose_shape(self):
+        for body in ("**Label** -- text", "See [it](x.md) -- then stop", 'Say "go" -- then stop',
+                     "- `cmd` -- runs it", "Stop -- **now**", "Line ends --", "warm--it holds"):
+            with self.subTest(body=body):
+                self.assertEqual(self.categories(f"# T\n\n{body}\n"), ["double-dash"])
+
+    def test_double_dash_leaves_flags_terminators_and_table_rows(self):
+        for body in ("Pass -- --watch to it", "An empty (--) cell", "| a | b |\n| -- | -- |", "Pages 10--20"):
+            with self.subTest(body=body):
+                self.assertEqual(self.categories(f"# T\n\n{body}\n"), [])
+
+    def test_opener_after_a_closing_quote_is_flagged(self):
+        self.assertEqual(self.categories('# T\n\nRun "it." Additionally, check it.\n'), ["opener"])
+
+    def test_honest_take_stays_a_probable_metaphor_tic(self):
+        self.assertEqual(self.categories("# T\n\nGive your honest take.\n"), ["metaphor-tic"])
+
+    def test_americanism_caveat_has_no_american_reader_exception(self):
+        self.assertNotIn("American reader", vs.POSSIBLE["americanism"])
+
+    def test_link_targets_and_urls_are_not_prose(self):
+        """A heading slug doubles its hyphens where the heading had an ampersand; a URL is an address, not a sentence."""
+        body = ("# T\n\n- [Metal and rock](#metal--rock)\n- See https://example.com/a--b/leverage now.\n"
+                "- [Rock](refs/a--b.md \"title\")\n\n[r]: #metal--rock\n\n<a href=\"#a--b\">x</a>\n")
+        self.assertEqual(self.categories(body), [])
+
+    def test_a_url_ending_a_sentence_leaves_the_next_one_scanned(self):
+        self.assertEqual(self.categories("# T\n\nSee https://x.example. Additionally, check it.\n"), ["opener"])
+
+    def test_padding_leaves_a_literal_range_alone(self):
+        self.assertEqual(self.categories("# T\n\nRead a range of lines, in terms of cost.\n"), [])
+
+    def test_possible_rules_are_listed_apart_with_their_caveat(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text, *_ = vs.build_report(build_skill(Path(tmp), "# T\n\nFeel free to ask the user.\n"))
+        self.assertIn(vs.POSSIBLE["chat-residue"], text)
+        self.assertNotIn("Lexical no-ops", text)
+
     def test_opener_word_mid_sentence_is_not_flagged(self):
         """'Overall' inside a clause is ordinary English, not a filler opener."""
         self.assertEqual(self.categories("# T\n\nReport the overall token count.\n"), [])
@@ -515,6 +576,33 @@ class InvisibleCharacterTests(unittest.TestCase):
         facts = text.split("FACTS")[1].split("INFO:")[0]
         self.assertIn("Invisible characters (2)", facts)
         self.assertIn('[invisible] "u+00a0 no-break space" x2 - SKILL.md:8', facts)
+
+
+class SmartPunctuationTests(unittest.TestCase):
+    """Typographic dashes, curly quotes and the ellipsis character, found everywhere in a skill's Markdown."""
+
+    def found(self, body: str, metadata: str = ""):
+        with tempfile.TemporaryDirectory() as tmp:
+            return vs._smart(build_skill(Path(tmp), body, metadata=metadata))
+
+    def test_prose_code_and_frontmatter_are_all_scanned(self):
+        found = self.found("# T\n\nRun it\u2014now.\n\n```\necho \u201chi\u201d\n```\n", metadata="x: a\u2013b\n")
+        self.assertEqual([name for *_at, name in found],
+                         ["U+2013 en dash", "U+2014 em dash", "U+201C left double quote", "U+201D right double quote"])
+
+    def test_the_place_is_exact(self):
+        self.assertEqual(self.found("# T\n\nWait\u2026\n"), [("SKILL.md", 8, 4, 5, "U+2026 ellipsis")])
+
+    def test_it_is_a_warning_not_a_fact(self):
+        self.assertNotIn("smart-punctuation", vs.CERTAIN)
+        self.assertNotIn("double-dash", vs.CERTAIN)
+
+    def test_the_report_lists_it_with_double_dashes_under_signals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text, *_ = vs.build_report(build_skill(Path(tmp), "# T\n\nIt\u2019s here -- then stop.\n"))
+        self.assertNotIn("FACTS", text)
+        self.assertIn("Smart punctuation (2)", text.split("SIGNALS")[1])
+        self.assertNotIn("Lexical no-ops", text)
 
 
 class DescriptionEnforcementTests(unittest.TestCase):

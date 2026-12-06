@@ -2,6 +2,12 @@
 
 <!-- AI agents: After completing changes to this project, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. No versioning is required. -->
 
+## 2026-12-06
+
+- Smart punctuation is now a warning SIGNAL that never blocks: dash, curly quote and ellipsis characters anywhere in a skill's referenced Markdown (code and frontmatter included), and `--` used as a dash in prose (spaced, at a line end, or between letters; never before a flag or in a table delimiter row). Scripts are not scanned. The before-and-after cell counts it apart from the no-ops.
+- New wording rules: `padding` ("in order to", "prior to", "a wide range of"), `chat-residue` and `honest-framing` ("honest take" stays a probable `metaphor-tic`) (both possible, listed apart with their caveat and never counted toward the no-op rate). The Americanism caveat no longer exempts skills written for an American reader. The `opener` rule now catches openers that lead a list item, plus "Having said that" and similar before their comma. Link targets, reference definitions, hrefs and URLs are no longer scanned as prose. The page no longer marks wording inside code or frontmatter on a line it marks for a character.
+- HTML report: the panel takes a third of the window and the text the rest. The 130-character line cap is gone, since it left an empty strip on wide windows. `-o` naming a directory that does not exist yet (trailing `/` or no suffix) now writes the report inside it rather than as an extensionless file; an existing extensionless file or `/dev/null` is still written as given.
+
 ## 2026-12-02
 
 - Reviews now open with up to 5 themes: causes several findings share, without per-finding detail. The HTML report takes them as `{"themes": [...], "findings": [...]}` and shows them under the verdict and at the top of the brief. With themes, the verdict's reasons shrink to a count per cell. Agent findings show their location under the text instead of in a column, and long paths or regexes wrap. Rows that do nothing on click no longer highlight on hover. The "agent" cell is now "Agent review". Source lines cap at 130 characters on wide (2K+) windows.

@@ -128,6 +128,15 @@ WHY = {
     "hard-wrap": "A paragraph or list item broken across source lines by hand. Markdown joins the lines when it "
                  "renders, so the breaks buy nothing, and every later edit reflows the paragraph and spreads a "
                  "one-word change across the diff. Put each paragraph or item on one line.",
+    "padding": "A long way of saying something short: 'in order to' is 'to', 'prior to' is 'before', 'a wide "
+               "range of' is 'many' or the list itself. It spends tokens and changes nothing. Use the short form.",
+    "chat-residue": "Conversational filler addressed to a person ('Feel free to', 'Let me know if'). The skill is read "
+                    "by an agent: state the instruction.",
+    "honest-framing": "'Honest' as a frame. It asks for a persona rather than a method: say what to report instead "
+                      "(the failing test and its output, what was not checked).",
+    "smart-punctuation": "A typographic dash, curly quote or ellipsis character. Skills use plain -, \" and ', and a "
+                         "curly quote pasted into a command or a regex breaks it. Replace it with the plain form.",
+    "double-dash": "Two hyphens standing in for a dash in prose. Use a single - or split the sentence.",
     "invisible": "A character that renders as nothing or as an ordinary space - a "
                  "no-break space, a zero-width space, a private-use glyph - usually "
                  "pasted in from a web page. It breaks a command or a trigger phrase "
@@ -320,14 +329,15 @@ def assess(budget, found, agent, emphasis, words):
                          "bold %s at %.1f per 1000 words" % (emphasis["band"].lower(), emphasis["rate"])))
     terms = [f for f in found if f.kind == "filler"]
     out += [Issue("work", "wording", "invisible character %s" % f.term) for f in terms if f.rule == "invisible"]
-    no_ops = [f for f in terms if f.rule not in ("invisible", "americanism")]
+    out += [Issue("judge", "wording", "smart punctuation %s" % f.term) for f in terms if f.rule in vs.PLAIN_ONLY]
+    no_ops = [f for f in terms if f.rule not in ("invisible", *vs.PLAIN_ONLY) and f.rule not in vs.POSSIBLE]
     hits = sum(f.n for f in no_ops)
     rate = 1000.0 * hits / max(words, 1)
     if hits >= NOOP_LEAST and rate >= NOOP_RATE:
         out.append(Issue("work", "wording", "%d lexical no-ops, %.1f per 1000 words" % (hits, rate)))
     else:
         out += [Issue("judge", "wording", f.term) for f in no_ops]
-    out += [Issue("judge", "wording", f.term) for f in terms if f.rule == "americanism"]
+    out += [Issue("judge", "wording", f.term) for f in terms if f.rule in vs.POSSIBLE]
     out += [Issue("judge" if a.grade == "judgement" else "fail", "agent review", a.finding) for a in agent or ()]
     return sorted(out, key=lambda i: LEVELS[i.level][2])  # stable: within a level, cell order holds
 

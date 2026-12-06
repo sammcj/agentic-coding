@@ -494,9 +494,12 @@ _FILLER_RULES: list[tuple[str, re.Pattern]] = [
     (
         "opener",
         re.compile(
-            r"(?:^|(?<=[.!?]\s))\s*(?:Additionally|Furthermore|Moreover|Notably|Importantly"
-            r"|Consequently|Accordingly|Overall|That said|In conclusion|In summary"
-            r"|It is important to note|It is worth noting|It should be noted)\b",
+            # After a list marker too: skills are mostly bullets. The phrases ending in "this" or "that" count only
+            # before their comma, so "In light of this change" stays a sentence.
+            r"(?:^|(?<=^[-*+] )|(?<=[.!?]\s)|(?<=[.!?][\"'] ))\s*(?:Additionally|Furthermore|Moreover|Notably"
+            r"|Importantly|Consequently|Accordingly|Overall|In conclusion|In summary|It is important to note"
+            r"|It is worth noting|It is worth mentioning|It should be noted"
+            r"|(?:That said|Having said that|In light of this|With this in mind|Building on this)(?=,))\b",
             re.IGNORECASE,
         ),
     ),
@@ -521,6 +524,40 @@ _FILLER_RULES: list[tuple[str, re.Pattern]] = [
             re.IGNORECASE,
         ),
     ),
+    (
+        "padding",
+        re.compile(
+            # Each has a shorter form that says the same: "to", "because", "if", "now", "before", "many", "use".
+            # "A range of" and "in terms of" are left out: a range of lines or addresses, cost in terms of tokens.
+            r"\b(?:in order (?:to|for)|due to the fact that|in the event that|at this point in time|prior to"
+            r"|numerous|utilis(?:e|es|ed|ing)|with respect to|for the purpose of|a myriad of"
+            r"|a wide (?:variety|range) of|a variety of|it goes without saying|needless to say|each and every"
+            r"|first and foremost|various different|basic fundamentals?|end result|advance planning)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    # Case-sensitive: "happy to" mid-sentence is often a component that accepts something.
+    (
+        "chat-residue",
+        re.compile(
+            r"\b(?:Let me|I'll help you|I'll go ahead and|Now I'll|I hope this helps|Happy to|I'd be happy to"
+            r"|Feel free to|Would you like me to)\b|\b(?:Perfect|Excellent|Great question)!"
+        ),
+    ),
+    (
+        "honest-framing",
+        re.compile(
+            r"\b(?:to be honest|being honest|in all honesty|honest truth|if I'm honest|honestly"
+            r"|honest (?:feedback|account|review|assessment|answer|opinion|look|recommendation|reasoning"
+            r"|analysis|limits?|view|thoughts?|appraisal|verdict|summary|breakdown))\b",
+            re.IGNORECASE,
+        ),
+    ),
+    # Two hyphens standing in for a dash, between words. A command-line flag (--out) or an option terminator inside
+    # backticks is never scanned, and neither shape matches a flag in bare prose.
+    # Standalone between spaces or at a line end, or unspaced between letters ("warm--it"). Not when the next token
+    # starts with - or | (an option terminator before a flag, a table delimiter row), nor between digits (a range).
+    ("double-dash", re.compile(r"(?<!\S)--(?!\S)(?!\s+[-|])|(?<=[^\W\d])--(?=[^\W\d])")),
     # A finding only from the second use across the skill (_FILLER_FLOOR): once is a claim about a build.
     ("byte-identical", re.compile(r"\b(?:byte|bit)[- ]identical\b|\bbyte[- ]for[- ]byte\b", re.IGNORECASE)),
     (
@@ -603,14 +640,18 @@ _FILLER_FLOOR = {"byte-identical": 2}
 # carries the caveat on the rule's header line and the HTML page marks the rule `?`, ranks it below the rest and
 # splits it out of the brief; a rule not listed here is a fix.
 POSSIBLE = {
-    "americanism": "right as a proper noun (the Labor Party, the World Health Organization) and in a skill written "
-                   "for an American reader",
+    "americanism": "right as a proper noun (the Labor Party, the World Health Organization)",
     "dense-run": "earned when each unit carries a distinct instruction; a wall when the units restate one",
     "hard-wrap": "right where the break is meant to render, as in an address or a two-space hard break",
+    "chat-residue": "right inside an example of what the agent says to the user",
+    "honest-framing": "right where honesty is the subject rather than a frame; still say what to report",
 }
 # Rules that cannot be argued with, reported under FACTS and marked red on the page. Everything in neither set is
 # probable: reported, never gated, since a skill may mean the word literally.
 CERTAIN = {"invisible", "when-to-use", "description-length", "spec-error"}
+# Punctuation the house style forbids: a warning that never blocks, reported apart from the no-ops and never counted
+# toward their rate.
+PLAIN_ONLY = ("smart-punctuation", "double-dash")
 
 # Characters that render as nothing, or as an ordinary space, and arrive by copy from a web page: a no-break space in
 # a command breaks the command, one in a description breaks the trigger phrase, and no editor shows either. Written as
@@ -628,10 +669,24 @@ def invisible_name(char: str) -> str:
     return "U+%04X %s" % (ord(char), _INVISIBLE_NAMES.get(ord(char), "private-use character"))
 
 
-def _invisible(skill_dir: Path) -> list[tuple[str, int, int, int, str]]:
-    """Invisible characters across a skill's referenced Markdown, frontmatter and fenced code included, since a
-    no-break space does its damage in a command or a description as surely as in prose. Returns
-    (relative path, 1-based line, start column, end column, name) per character, in file order."""
+# Typographic punctuation. Skills are written with plain -, " and ', so these are flagged in prose, code and frontmatter
+# alike, as a warning and never a fact; a curly quote pasted into a command breaks it too. Scripts are never scanned, so a detector can still name
+# them. Escapes for the same reason as _INVISIBLE: an editor can silently swap the literal forms.
+_SMART = re.compile("[\u2013\u2014\u2018\u2019\u201c\u201d\u2026]")
+_SMART_NAMES = {
+    0x2013: "en dash", 0x2014: "em dash", 0x2018: "left single quote", 0x2019: "right single quote",
+    0x201C: "left double quote", 0x201D: "right double quote", 0x2026: "ellipsis",
+}
+
+
+def smart_name(char: str) -> str:
+    """'U+2014 em dash', printed by the report and the page alike."""
+    return "U+%04X %s" % (ord(char), _SMART_NAMES[ord(char)])
+
+
+def _chars(skill_dir: Path, pattern: re.Pattern, name, bom: bool = False) -> list[tuple[str, int, int, int, str]]:
+    """Every character matching pattern across a skill's referenced Markdown, frontmatter and fenced code included.
+    Returns (relative path, 1-based line, start column, end column, name) per character, in file order."""
     found: list[tuple[str, int, int, int, str]] = []
     skill_root = Path(skill_dir).resolve()
     for path in skill_md_files(skill_dir):
@@ -639,13 +694,24 @@ def _invisible(skill_dir: Path) -> list[tuple[str, int, int, int, str]]:
         raw = path.read_bytes()
         # utf-8-sig strips a leading BOM, which is where one lands and what breaks a frontmatter parser, so it is
         # reported from the bytes as an empty span at the top of the file.
-        if raw.startswith(b"\xef\xbb\xbf"):
-            found.append((str(rel), 1, 0, 0, invisible_name("\ufeff")))
+        if bom and raw.startswith(b"\xef\xbb\xbf"):
+            found.append((str(rel), 1, 0, 0, name("\ufeff")))
         text = raw.decode("utf-8-sig", errors="ignore")
         for lineno, line in enumerate(text.splitlines(), start=1):
-            found.extend((str(rel), lineno, hit.start(), hit.end(), invisible_name(hit.group(0)))
-                         for hit in _INVISIBLE.finditer(line))
+            found.extend((str(rel), lineno, hit.start(), hit.end(), name(hit.group(0)))
+                         for hit in pattern.finditer(line))
     return found
+
+
+def _invisible(skill_dir: Path) -> list[tuple[str, int, int, int, str]]:
+    """Invisible characters wherever they sit, since a no-break space does its damage in a command or a description
+    as surely as in prose."""
+    return _chars(skill_dir, _INVISIBLE, invisible_name, bom=True)
+
+
+def _smart(skill_dir: Path) -> list[tuple[str, int, int, int, str]]:
+    """Typographic dashes, quotes and ellipses wherever they sit."""
+    return _chars(skill_dir, _SMART, smart_name)
 
 # Findings are grouped one line per distinct term, not one per occurrence: the agent fixes a word everywhere at once, so
 # ten hits on "comprehensive" is one action, not ten. These cap the grouped lines and the locations shown per line.
@@ -798,15 +864,21 @@ def _blank_inline_code(line: str) -> str:
     return _INLINE_CODE.sub(lambda m: " " * len(m.group(0)), line)
 
 
+# A link target, reference definition, href or bare URL is an address, not a sentence: a heading slug doubles its
+# hyphens where the heading had an ampersand (#metal--rock), and a path segment can spell any word. A URL stops before
+# trailing punctuation, so the sentence after it is still scanned.
+_ADDRESS = re.compile(r'^\[[^\]]+\]:\s*\S+|(?<=\])\([^)]*\)|\bhref="[^"]*"|\bhttps?://\S+?(?=[.,;:!?)]*(?:\s|$))')
+
+
 def _filler_scan(line: str) -> str:
     """The text the filler rules match against: one line stripped, with inline
-    code blanked, so sentence boundaries either side of a span stay intact.
+    code, link targets and URLs blanked, so sentence boundaries either side of a span stay intact.
 
     Shared with anything that needs to place a finding rather than just count it
     - a caller that rebuilt this preprocessing itself would drift silently the
     first time a step is added here.
     """
-    return _blank_inline_code(line.strip())
+    return _ADDRESS.sub(lambda m: " " * len(m.group(0)), _blank_inline_code(line.strip()))
 
 
 def _filler(skill_dir: Path) -> list[tuple[str, str, int, str]]:
@@ -971,6 +1043,7 @@ def build_report(skill_dir: Path, use_tiktoken: bool = False,
     filler = _filler(skill_dir)
     emphasis = _bold(skill_dir)
     invisible = _invisible(skill_dir)
+    smart = _smart(skill_dir)
     redundant = _redundant_sections(skill_dir)
     prose_tables = _prose_tables(skill_dir)
 
@@ -1046,14 +1119,28 @@ def build_report(skill_dir: Path, use_tiktoken: bool = False,
             f"{', '.join(f'{rel} {n}' for rel, n in per_file.items())}) - Markdown joins the lines anyway, so put each "
             f"on one line (? {POSSIBLE['hard-wrap']})"
         )
-    # One scan, two findings: a no-op is a word to cut, an Americanism a word to respell.
-    no_ops = [f for f in filler if f[0] != "americanism"]
+    # One scan, four findings: a no-op is a word to cut, a possible one a word to read in context first, a dash a
+    # character to replace, an Americanism a word to respell.
+    no_ops = [f for f in filler if f[0] not in POSSIBLE and f[0] not in PLAIN_ONLY]
+    maybe = [f for f in filler if f[0] in POSSIBLE and f[0] != "americanism"]
     spellings = [f for f in filler if f[0] == "americanism"]
+    plain = ([("smart-punctuation", rel, lineno, name) for rel, lineno, _s, _e, name in smart]
+             + [f for f in filler if f[0] in PLAIN_ONLY])
     if no_ops:
         signals.append(
             f"  Lexical no-ops ({len(no_ops)}) - cut the word or state the claim plainly:"
         )
         signals.extend(_filler_listing(no_ops))
+    for rule in dict.fromkeys(f[0] for f in maybe):
+        group = [f for f in maybe if f[0] == rule]
+        signals.append(f"  Possible no-ops, {rule} ({len(group)}) - read in context before cutting "
+                       f"(? {POSSIBLE[rule]}):")
+        signals.extend(_filler_listing(group))
+    # A warning, never a fact: the house style forbids it, but it changes nothing the agent does.
+    if plain:
+        signals.append(f"  Smart punctuation ({len(plain)}) - use plain -, \" and '. Dash, quote and ellipsis "
+                       "characters are found anywhere in the Markdown, code and frontmatter included; -- only in prose:")
+        signals.extend(_filler_listing(plain))
     if spellings:
         signals.append(
             f"  American spellings ({len(spellings)}) - use the Australian form (-ise, -our, -re, doubled l) "
@@ -1089,8 +1176,8 @@ def build_report(skill_dir: Path, use_tiktoken: bool = False,
             "list item, quote, table row); shrink by deleting words, not by reshaping."
         )
     if not facts and not signals:
-        out.append("  No blobs, dense runs, oversized code blocks, lexical no-ops, American spellings, bold abuse "
-                   "or invisible characters found.")
+        out.append("  No blobs, dense runs, oversized code blocks, lexical no-ops, American spellings, bold abuse, "
+                   "invisible characters or smart punctuation found.")
     return "\n".join(out), rating, advice, within_budget
 
 
