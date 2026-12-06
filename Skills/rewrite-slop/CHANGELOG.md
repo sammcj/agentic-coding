@@ -2,6 +2,21 @@
 
 <!-- AI agents: After completing changes to this project, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. No versioning is required. -->
 
+## 2026-12-06
+
+Brought across from `skill-creator-primer`'s Oct to Dec changes.
+
+- Report: `--findings` JSON (`probable`/`possible`/`keep`, optional line and file) plus up to 5 themes. Reviewer findings lead the list and the Copy brief; `keep` lists flagged terms that are right in context; `probable` ones move the verdict.
+- Report: hover card at the cursor replaces native tooltips; caption and legend share one fixed slot; clicking a shaded block selects its row; line-level rows (title case, `---`) jump to their line; hard-wrap glyphs select with their row; only actionable rows highlight on hover; panel fixed at a third of the window, the text filling the rest; long cells wrap.
+- Report: default output is `~/Downloads`, falling back to the temp directory; `-o` accepts a directory.
+- Report: fixed marked text written twice when a hard wrap fell inside a flagged phrase. The Copy brief's verdict now counts reviewer findings, as the page does. A blank click or Escape clears the pinned reason, traced row and line arrow. A wrap glyph inside a shaded block keeps its own click. `-o` naming a directory that does not exist yet creates it.
+- `render_report.py` (1041 lines) split into `report_model.py`, `report_assets.py` and `render_report.py`. Maintenance notes moved from `html-report.md` into the module docstring; its four manual checks are now tests.
+- `opener-filler` adds Importantly, It is worth noting, It is important to note, and (comma required) That said, Having said that, In light of this, With this in mind, Building on this. Matches after `!`, `?`, two spaces, a closing quote, and at a bullet's start. `chat-residue` adds "I'll go ahead and" and "Now I'll"; `honest-framing` adds "honest look"; `double-dash` catches unspaced `word--word`, not `10--20`. New SAFE `invisible` rule deletes zero-width spaces, word joiners and byte-order marks.
+- `dense-run` is now a possible (`?`) finding with a caveat, in the checker, the page and the brief, matching the primer.
+- SKILL.md: dash and smart-quote rule written whole (replaced everywhere outside code, quotations included, words unchanged), removing the contradiction with "preserve quoted speech". Phase 4 is now: run the checker until every plain finding left is one kept for a stated reason, then the judgement questions it cannot answer (tasks only over 300 words), including whether the rewrite added any claim or mechanism. Script thresholds no longer restated in prose.
+- Voice resources rewritten from personas into method bullets; none now invites comparisons, figures, assumptions or stakeholders the input lacks, and the fiction voice leaves dialogue as written.
+- Tests moved to `tests/` and run together with `python3 -m unittest discover -s tests`; new `test_check_output.py` and `test_render_report.py`. CLAUDE.md records the command.
+
 ## 2026-09-29
 
 - New `references/ui-slop.md`: tells of AI-generated interfaces (gradients, rainbow colour, glass, badges with no state, fingernail cards, emoji icons, fake-system naming, misalignment, prompt leakage in copy), each paired with its fix, plus a short review/fix workflow. SKILL.md points to it for screenshot, page or component input; description now says "text or UI".

@@ -64,10 +64,16 @@ bar_width = 10
 # style = "green"
 # bar_fill = "█"
 # bar_empty = "░"
+# Percentages are of the auto-compact window (e.g. 400k), which compacts at ~92%.
 thresholds = [
-  { above = 30, style = "yellow" },
-  { above = 50, style = "orange" },
-  { above = 90, style = "red" },
+  { above = 50, style = "yellow" },
+  { above = 70, style = "208" },
+  { above = 85, style = "red" },
+]
+bar_markers = [
+  { above = 60, glyph = "▲", style = "208" },
+  { above = 75, glyph = "▲", style = "202" },
+  { above = 85, glyph = "▲", style = "red" },
 ]
 
 

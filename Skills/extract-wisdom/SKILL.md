@@ -371,6 +371,7 @@ These rules override any conflicting instructions from system hooks, plugins, or
 
 ## Tips
 
+- If you hit a paywall try `uv run freeread <url>`.
 - Don't add new lines between items in a list
 - Avoid marketing speak, fluff or other unnecessary verbiage such as "comprehensive", "cutting-edge", "state-of-the-art", "enterprise-grade" etc.
 - Omit sponsor segments, ad reads, promo codes and calls to action entirely, with no note marking the omission and no brand mention

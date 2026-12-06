@@ -2,7 +2,7 @@
 name: private-software-distribution
 description: Use when setting up private self-updating distribution to a project, with signed updates for closed testers through a Cloudflare Worker and R2.
 metadata:
-  version: 2026-11-04
+  version: 2026-12-04
 ---
 
 Ships signed, self-updating builds to closed testers from a Cloudflare Worker, with no public downloads. It suits any updater that can send an auth header and verify a signature. This is a pattern to adapt, so read the updater's own docs for the client side.
@@ -79,7 +79,11 @@ Order it so anything that can fail cheaply runs before the version changes, and 
 7. Upload archives first and the feed last, so the live feed never names a missing file.
 8. Delete archives past the newest few tags.
 
-Versions must only go up, or testers are offered nothing. `YYYY.M.<git commit count>` is valid semver and needs no state.
+Versions:
+
+- Choose one version format with the user and record it in `RELEASING.md`. Show that exact string everywhere a person reads a version: tag, archive name, About panel, update dialogue, release notes.
+- Derive machine forms from it, such as Apple's numeric `CFBundleVersion`, and keep them out of the UI. Sparkle's dialogue shows `CFBundleShortVersionString`, so when Apple's dotted-integer keys can't hold the format, return it from the user driver's version displayer (`SUVersionDisplay`).
+- The version the updater compares must only go up, or testers are offered nothing. `YYYY.M.<git commit count>` is valid semver and needs no state.
 
 ## Keys and signing
 

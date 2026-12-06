@@ -375,6 +375,9 @@ def _download_transcript(url: str, video_dir: Path, use_cookies: bool = False) -
         "noprogress": True,
         "logger": _SilentLogger(),
         "remote_components": {"ejs:github"},
+        # Subtitles don't need a video format. YouTube can return no formats to a
+        # logged-in session, and yt-dlp would otherwise abort before fetching subtitles.
+        "ignore_no_formats_error": True,
     }
     if use_cookies:
         opts.update(_cookie_opts())

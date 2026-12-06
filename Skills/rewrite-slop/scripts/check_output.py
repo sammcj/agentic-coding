@@ -55,6 +55,9 @@ SAFE = [
     ("ellipsis", r"…", "..."),
     # Escapes rather than the characters, which are invisible in an editor and do not survive a copy.
     ("nbsp", r"[\u00a0\u2007\u202f]", " "),
+    # Zero-width space, word joiner and byte-order mark render as nothing. The joiners U+200C and U+200D stay: emoji
+    # sequences and several scripts need them.
+    ("invisible", r"[\u200b\u2060\ufeff]", ""),
     ("math-unicode", r"[\U0001d400-\U0001d7ff]+", _ascii_math),
     ("private-use", r"[\ue000-\uf8ff]+", ""),
     ("arrow-bullet", r"(?m)^(\s*)[→‣▪▸●]\s+", r"\1- "),
@@ -71,7 +74,8 @@ REVIEW = [
     ("em-dash", r"\s*—\s*", ", "),
     ("en-dash", r"\s*–\s*", ", "),
     # word chars either side, so a markdown table separator is never touched
-    ("double-dash", r"(?<=\w)\s+--\s+(?=\w)", ", "),
+    # Spaced between words, or unspaced between letters: "warm--it". Digits are left out, since "10--20" is a range.
+    ("double-dash", r"(?<=\w)\s+--\s+(?=\w)|(?<=[^\W\d])--(?=[^\W\d])", ", "),
     ("times-sign", r"(?<=\s)×(?=\s)", "x"),
     ("phrase-swap", r"(?i)\bin order to\b", _swap("to")),
     ("phrase-swap", r"(?i)\bdue to the fact that\b", _swap("because")),
@@ -136,10 +140,12 @@ _ANTITHESIS = "(?i)" + "|".join((
 
 REPORT = [
     ("placeholder", r"\[(?:Your |Insert|Describe|TODO)[^\]]*\]|\bINSERT_[A-Z_0-9]+\b|\b\d{4}-XX-XX\b", None),
-    ("opener-filler", r"(?m)(?:^|(?<=\. ))(?:Additionally|Furthermore|Moreover|Notably|Consequently|Accordingly|In conclusion|Overall|In summary|It is worth mentioning|It should be noted)\b", None),
+    # After any sentence end (one or two spaces, or a closing quote) and at a bullet's start. The phrases ending in
+    # "that" or "this" need their comma: "That said nothing" and "Building on this site" open ordinary sentences.
+    ("opener-filler", r"(?m)(?:^|(?<=^[-*+] )|(?<=[.!?] )|(?<=[.!?]  )|(?<=[.!?][\x22\x27] ))(?:Additionally|Furthermore|Moreover|Notably|Importantly|Consequently|Accordingly|In conclusion|Overall|In summary|It is worth mentioning|It is worth noting|It is important to note|It should be noted|(?:That said|Having said that|In light of this|With this in mind|Building on this)(?=,))\b", None),
     # Case-insensitive, since "Studies show" opens the sentence more often than not.
     ("weasel-source", r"(?i)\b(?:experts (?:argue|say|note)|studies show|research (?:suggests|shows)|researchers have noted|observers have cited|industry reports suggest|critics contend)\b", None),
-    ("chat-residue", r"\b(?:Let me|I['’]ll help you|I hope this helps|Let me know if|Happy to|I['’]d be happy to|Feel free to|Would you like me to)\b|\b(?:Perfect|Excellent|Great question)!", None),
+    ("chat-residue", r"\b(?:Let me|I['’]ll help you|I['’]ll go ahead and|Now I['’]ll|I hope this helps|Let me know if|Happy to|I['’]d be happy to|Feel free to|Would you like me to)\b|\b(?:Perfect|Excellent|Great question)!", None),
     # "Nothing collapses." is the landing sentence at its most reflexive: a two-word profundity beat after an argument.
     ("metaphor-tic", r"(?i)\b(?:smoking[- ]gun|load[- ]bearing|nothing collapses)\b", None),
     # "the code is the contract": the copula shape only, so a legal or API contract in ordinary use is left alone.
@@ -168,7 +174,7 @@ REPORT = [
     ("honest-framing", r"(?i)\b(?:to be honest|being honest|in all honesty|honest truth|if I['’]m honest|honestly speaking)\b", None),
     # Bare "honestly" almost never survives its own deletion test.
     ("honest-framing", r"(?i)\bhonestly\b", None),
-    ("honest-framing", r"(?i)\bhonest\s+(?:take|feedback|account|review|assessment|answer|opinion|recommendation|reasoning|analysis|limits?|view|conversation|thoughts?|appraisal|read|verdict|summary|version|breakdown)\b", None),
+    ("honest-framing", r"(?i)\bhonest\s+(?:take|feedback|account|review|assessment|answer|opinion|look|recommendation|reasoning|analysis|limits?|view|conversation|thoughts?|appraisal|read|verdict|summary|version|breakdown)\b", None),
     ("emoji", r"[\U0001f300-\U0001faff☀-➿]", None),
     # Ported from skill-creator-primer's _FILLER_RULES. "harness" only in its verb-with-object shape, because a test
     # harness is the literal noun.
@@ -180,7 +186,7 @@ REPORT = [
     # Padding: each collapses to one word or none without losing anything.
     ("padding", r"(?i)\b(?:in terms of|with respect to|in the context of|a (?:wide )?(?:variety|range|number) of|a myriad of|the fact that|in order for|for the purpose of|it goes without saying|needless to say|each and every|first and foremost|clear and concise|various different|basic fundamentals?|end result|past history|advance planning)\b", None),
     # American spelling. Never swapped, because the word can be right as a proper noun: the Australian Labor Party,
-    # the World Health Organization, Pearl Harbor. Omissions and near misses are in scripts/test_us_spelling.py.
+    # the World Health Organization, Pearl Harbor. Omissions and near misses are in tests/test_us_spelling.py.
     # `[a-hj-rt-z]` is the letter before `iz`, never `s` or `i` here, which drops size, resize, capsize and prize.
     ("us-spelling", r"(?i)\b[a-z]{2,}[a-hj-rt-z]iz(?:e|es|ed|ing|er|ers|ation|ations|ational|able|ability)\b", None),
     ("us-spelling", r"(?i)\b[a-z]{3,}yz(?:e|es|ed|ing|er|ers)\b", None),
@@ -209,6 +215,7 @@ POSSIBLE = {
     "contrast-pair": "a clipped 'X is Y. Z is not.' is also plain English when the elided predicate is obvious",
     "tag-clause": "', and we should' is speech register; count it only alongside other tells",
     "anaphora": "deliberate in rhetoric and lists of parallel facts; the tell is three sentences that did not need it",
+    "dense-run": "each paragraph may hold a distinct point; break where the argument turns rather than cutting",
 }
 
 # Rules that are a finding only from the Nth hit in one document, by rule name. Below the floor the hits are dropped
@@ -883,11 +890,15 @@ def main():
                   % (path, ln, end, words, opening))
             findings += 1
 
-        for start, end, count, words, longest, listed in dense_runs(text):
-            print("%s:%d-%d dense-run %d consecutive long %s, %d words, longest %d"
+        # A read, as the sentence shapes are: printed with its caveat and counted apart.
+        runs = dense_runs(text)
+        if runs:
+            print("%s: ?   dense-run: %s" % (path, POSSIBLE["dense-run"]))
+        for start, end, count, words, longest, listed in runs:
+            print("%s:%d-%d ? dense-run %d consecutive long %s, %d words, longest %d"
                   % (path, start, end, count, "bullets" if listed else "paragraphs",
                      words, longest))
-            findings += 1
+            possible += 1
 
         for start, end, wide in tables(text):
             print("%s:%d-%d wide-table %d cell%s over %d characters"

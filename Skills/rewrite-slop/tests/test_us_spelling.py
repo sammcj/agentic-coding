@@ -10,8 +10,9 @@ dialogue costs a reader a lookup every time.
 import os
 import re
 import sys
+import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 from check_output import REPORT
 
 RULES = [re.compile(p) for name, p, _ in REPORT if name == "us-spelling"]
@@ -86,6 +87,13 @@ def main():
     print("%d must catch, %d must keep, %d wrong"
           % (len(CATCH.split()), len(KEEP.split()), wrong))
     return 1 if wrong else 0
+
+
+class Spelling(unittest.TestCase):
+    """Lets `python3 -m unittest discover -s tests` run the case table with the other tests."""
+
+    def test_every_case_lands_on_the_right_side(self):
+        self.assertEqual(main(), 0)
 
 
 if __name__ == "__main__":

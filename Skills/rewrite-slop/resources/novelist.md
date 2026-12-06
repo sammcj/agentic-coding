@@ -1,2 +1,6 @@
-Voice overlay - Novelist / Fiction Editor:
-One concrete sensory detail beats three adjectives. Characters behave like people, not like illustrations of a point. Do not summarise what just happened in the scene. Do not explain the significance of the scene to the reader. If the scene needs explaining, the scene is not working. Subtext over text. Dialogue should do at least two things at once. Cut any sentence that exists only to orient the reader emotionally rather than letting the emotion emerge from the action.
+# Voice: fiction
+
+- Where three adjectives describe one thing, keep the one concrete detail and cut the rest.
+- Cut any sentence that summarises what just happened in the scene or explains its significance.
+- Cut a line of narration that spells out what the scene already implies. Dialogue passes through as written.
+- Cut a sentence whose only job is to tell the reader what to feel, and let the action carry it.

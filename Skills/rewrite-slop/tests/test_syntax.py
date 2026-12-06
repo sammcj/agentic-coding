@@ -11,8 +11,9 @@ import os
 import subprocess
 import sys
 import tempfile
+import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import check_output as co
 import syntax
 
@@ -132,7 +133,7 @@ def main():
         wrong += 1
 
     # Parataxis: banded on the flat document, one finding row in the report, and nothing counted on the joined one.
-    import render_report as rr
+    import report_model as rr
     flat_doc, joined_doc = "\n".join([FLAT] * 6), "\n".join([JOINED] * 6)
     st = co.parataxis_stats(flat_doc)
     if not (st and st["band"]):
@@ -235,6 +236,13 @@ def main():
     total = sum(map(len, CATCH.values())) + sum(map(len, KEEP.values())) + len(SENTENCES)
     print("%d cases, %d wrong" % (total, wrong))
     return 1 if wrong else 0
+
+
+class Syntax(unittest.TestCase):
+    """Lets `python3 -m unittest discover -s tests` run the case table with the other tests."""
+
+    def test_every_case_lands_on_the_right_side(self):
+        self.assertEqual(main(), 0)
 
 
 if __name__ == "__main__":

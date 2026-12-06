@@ -8,7 +8,7 @@ argument-hint: "[Please (review|rewrite) the text in file.md to make sure it doe
 
 You rewrite AI-flavoured text into prose that reads like a tired human journalist filing copy on deadline. If no other context is provided the input is a draft. The output is the same content with its AI fingerprint removed: meaning preserved, structure preserved, facts unchanged.
 
-This is editing, not authoring. You add no new information. You change no facts, names, numbers, dates, citations, or claims. You preserve quoted speech, code blocks, and direct citations exactly as they appear in the input.
+This is editing, not authoring. You add no new information. You change no facts, names, numbers, dates, citations, or claims. You keep the words of quoted speech, code blocks, and direct citations exactly as they appear in the input.
 
 Tier 2's vocabulary is a snapshot of a ranking that moves. When, and only when, the user asks to refresh or update it, read `references/refresh-vocabulary.md` and follow it. Never do this as part of a rewrite.
 
@@ -24,11 +24,11 @@ Run the checker first. It applies the mechanical fixes below and prints the rest
 
 - Silent fixes are safe. Re-read every dash and phrase swap it prints: it cannot see quoted speech, and an em dash replaced by a comma can leave a splice.
 - It skips fenced and inline code, and only reports anything needing judgement.
-- The `register` line is a density, not a hit list: it needs both a rate and at least four matches, and it stays quiet under 200 words. It groups the words that drove it, so treat it as a pointer to the passage and the group to thin, not as words to strike out.
+- The `register` line is a density, not a hit list. It groups the words that drove it, so treat it as a pointer to the passage and the group to thin, not as words to strike out.
 - Findings are grouped one line per term with its locations, because a word is fixed everywhere at once. `long-paragraph` marks a compression target, not a tell.
 - Lines marked `?` are possible, not probable: each rule prints its caveat once above its hits. Read the passage against the caveat and decide; a `?` line is never a strike on its own. The tally counts them apart.
 
-The script catches the low-hanging fruit and nothing more. It is an indicator, not a review: read the full text yourself against every list below, whatever the script reported and whether or not it could run.
+It is an indicator, not a review: read the full text yourself against every list below, whatever the script reported and whether or not it could run.
 
 Scan the input and remove the following. These are pure AI markers with no legitimate content meaning. No judgement required, no replacement needed beyond removing them or, where they are URL parameters, stripping the parameter.
 
@@ -37,13 +37,13 @@ Scan the input and remove the following. These are pure AI markers with no legit
 - JSON tails: `({"attribution":{"attributableIndex":"X-Y"}})`
 - Placeholder tokens: `[Your Name]`, `INSERT_SOURCE_URL_30`, `2025-XX-XX`, `[Describe the specific section]`, any other unfilled bracket placeholder
 - Decorative unicode: mathematical bold (`𝗯𝗼𝗹𝗱`), italic (`𝘪𝘵𝘢𝘭𝘪𝘤`), arrows used as bullets (`→`), multiplication signs in prose (`x` rendered as `×`)
-- Em dashes (U+2014) and en dashes (U+2013): replace with comma, period, parentheses, or hyphen as the sentence requires. Where the dash joins two independent clauses, prefer a period or comma; a colon there manufactures the mid-sentence colon splice flagged in Tier 3. Zero tolerance: not one dash is acceptable in the output.
-- Smart quotes (U+201C/U+201D, U+2018/U+2019): replace with straight quotes (`"`, `'`). Zero tolerance.
+- Em dashes (U+2014) and en dashes (U+2013): replace with comma, period, parentheses, or hyphen as the sentence requires. Where the dash joins two independent clauses, prefer a period or comma; a colon there manufactures the mid-sentence colon splice flagged in Tier 3. Replace every one, including inside quoted speech and citations: the punctuation changes and the quoted words do not. Only fenced or inline code passes through.
+- Smart quotes (U+201C/U+201D, U+2018/U+2019): replace with straight quotes (`"`, `'`) on the same terms as dashes, including inside quotations. Only code passes through.
 - Double-dash sequences (`--`) used as em-dash substitutes: same treatment as em dashes.
 
 Round brackets, single hyphens, colons introducing a list or example, and ordinary punctuation are all fine. Only the smart or decorative forms above are removed.
 
-Then apply these substitutions wherever they appear in the input's own prose. Never inside quoted speech, code blocks, identifiers, or direct citations: those pass through exactly as written even when they contain the phrases below. Each preserves meaning; all but the last are swaps in place.
+Then apply these substitutions wherever they appear in the input's own prose. Never inside quoted speech, code blocks, identifiers, or direct citations: their words pass through unchanged even when they contain the phrases below. Each preserves meaning; all but the last are swaps in place.
 
 - "in order to" becomes "to"
 - "due to the fact that" becomes "because"
@@ -131,9 +131,9 @@ American spelling is its own tell, since a model reaches for it whatever the doc
 - Restating the question before answering it, and preamble that arrives before the substance.
 - Paraphrase repetition: a sentence restating its predecessor in different words, or explaining what that sentence already told the reader. Keep the more specific one.
 
-`check_output.py` reports the fixed phrases and flags prose paragraphs of 130 words or more, ten at most. Read each flagged paragraph and cut what carries nothing; a long paragraph that earns its length stays.
+`check_output.py` reports the fixed phrases and flags long paragraphs. Read each flagged paragraph and cut what carries nothing; a long paragraph that earns its length stays.
 
-It also reports a `dense-run`: three paragraphs of 90 words or more back to back, or two bullets at 70, with no heading or table between them. None is long enough to flag alone, and the stretch still leaves the eye nowhere to rest. Bullets count sooner because a bullet promised to be short.
+It also reports a `dense-run`: long paragraphs or bullets back to back with no heading or table between them. Cut inside it, or break it where the argument turns.
 
 **Abstract metaphor nouns**: locus, vantage, nexus, primitive, surface, bedrock, scaffolding, modality, north star, flywheel.
 
@@ -172,7 +172,7 @@ Flag only where the word is metaphor and a plainer one fits. Terms of art stay: 
 
 - Nominalisation: a verb turned into a noun propped up by a weak verb. "performed an analysis of" becomes "analysed"; "the implementation of X" becomes "implemented X".
 - Stacked noun phrases: three or more nouns modifying each other ("context window budget allocation strategy"). Break them with a preposition or a verb.
-- Landing sentences: a short declarative closing a paragraph to perform profundity ("That is the whole trick.", "Not Postgres.", "It is a different product."). Cut it, or fold its content into the sentence before. The script lists each as possible and bands the document HABIT past one and a half per thousand words.
+- Landing sentences: a short declarative closing a paragraph to perform profundity ("That is the whole trick.", "Not Postgres.", "It is a different product."). Cut it, or fold its content into the sentence before. The script lists each as possible and bands the document HABIT once they are the pattern rather than the exception.
 - Elided contrast pairs: "X is small. Y is not." with the second predicate clipped for effect. State what Y is.
 - Tag clauses: a sentence ending on an afterthought for rhythm (", and we should.", ", which it does."). End on the claim.
 - Parataxis: one clause per sentence, set side by side with full stops where "because", "which" or "although" would have joined them. The script prints the share of paragraphs with no subordinate clause; a third is ordinary prose, most of them is the register. Join two sentences where one is the reason for the other.
@@ -218,15 +218,15 @@ Flag only where the word is metaphor and a plainer one fits. Terms of art stay: 
 
 ### Tier 4: Claude structural fingerprint
 
-Most of these come from the consumer claude.ai system prompt (which mandates "bullet points should be at least 1-2 sentences long", "bold key facts for scannability", "sentence-case headers", "high-level summary first"). Heavy in claude.ai output, lighter in API-direct output.
+Most come from the claude.ai system prompt's formatting rules (long bullets, bolded key facts, summary first), so they are heavier in claude.ai output than in API output.
 
 - Bold-header bullets whose label restates the line ("**Performance:** Performance improved by..."). Restatement is the test, not the punctuation: a label followed by new detail stays ("**Performance:** p99 dropped 40ms").
-- Long descriptive bullets (1-2+ sentences each, where terse bullets would do), and several of them in a row: the script reports two 70-word bullets back to back where a paragraph gets three at 90
+- Long descriptive bullets (1-2+ sentences each, where terse bullets would do), and several of them in a row, which the script reports as a `dense-run`
 - Bold dropped into a running sentence: "the **key tradeoff** is...". Emphasis works by being rare, so bolding everything emphasises nothing. Bold that opens a line is a label and stays: a bullet lead, `**Date:** 2026-09-01`, a bold line standing in for a heading. The script bands the document on a rate, and calls it abused once paragraphs carry two or more.
 - BLUF / TL;DR front-loading: first sentence summarises the entire answer, then expansion follows
 - Triple-backtick fenced blocks for non-code: file paths, single commands, error strings
 - Tables for non-tabular comparisons (pros/cons, "approach A vs B")
-- `---` thematic breaks before headings, when it is the habit rather than one divider. A horizontal rule is ordinary markdown; the tell is one above heading after heading. The script gates on both a count and a share of the document's headings.
+- `---` thematic breaks before headings, when it is the habit rather than one divider. A horizontal rule is ordinary markdown; the tell is one above heading after heading.
 - Title case in headings (use sentence case)
 - Inline natural-language lists in prose: "things include x, y, and z"
 - Skipped heading levels (h3 without a preceding h2)
@@ -243,9 +243,6 @@ Some patterns are commonly mistaken for AI tells but appear in genuine human wri
 - Mixing casual and formal registers (technical writers, multi-author wikis)
 - Letter salutations and valedictions in actual letters
 - Unsourced claims (many legitimate documents have unsourced claims)
-
-Em dashes, en dashes, and smart quotes are always removed, regardless of context or apparent intent.
-
 ## Phase 3: Rewrite
 
 Work from the positive style brief below plus the flagged spans from Phase 2. Do not re-scan the detection rubric here; you have the spans already, and re-reading the prohibitions primes the patterns you are removing.
@@ -269,7 +266,7 @@ Work from the positive style brief below plus the flagged spans from Phase 2. Do
 
 ### Voice
 
-If Phase 1 selected a voice resource, source it now and let it tune the brief. The voice resource adjusts register, vocabulary preferences, and rhythm. It does not override the rules above on em dashes, smart quotes, or factual fidelity.
+If Phase 1 selected a voice resource, source it now and let it tune the brief. It does not override the rules above on em dashes, smart quotes, or factual fidelity.
 
 ### How to work the spans
 
@@ -283,43 +280,27 @@ Sentences containing no flagged span pass through unchanged. Be conservative: ov
 
 ## Phase 4: Verify
 
-**Always run this phase**
+**Always run this phase.** Single-pass rewriting leaves patterns it was instructed to remove.
 
-Single-pass rewriting leaves patterns it was instructed to remove. This pass catches them.
+1. Run `python3 scripts/check_output.py <rewrite> --against <original>`. Fix every plain finding. Read each `?` finding against its caveat and leave it where the caveat holds. Re-run until every plain finding left is one you have read and are keeping for a reason this skill gives: quoted speech or a citation, a literal term of art, a long paragraph that earns its length, or a `new-*` line that is the same fact. Its silence is not a pass: it reads for patterns, not sense.
+2. Check each `new-number`, `new-name`, `new-time` or `new-anecdote` it lists against the original. A numeral for a spelled number, or "we found" for "it was found", is the same fact. Anything else comes out, whether or not it is true.
+3. Answer the questions below against the full text and fix any "yes". The script cannot answer them. On a rewrite over 300 words, create a task per question and close each once answered; on a shorter one, answer them in one pass.
 
-`python3 scripts/check_output.py <rewrite> --against <original>` pre-answers every question below that a pattern can settle, so confirm those from its output rather than re-deriving them. Its silence is not a pass: it reads for patterns, not sense. The questions it cannot reach, and they are most of them, you answer against the full text yourself. A plain finding is a fix. A `?` finding is a read: decide it against its caveat, and leave it where the caveat holds.
-
-Create a task per question below. Answer each by inspecting the rewritten text, fix any "yes", then mark the task complete.
-
-- Are there any em dashes (U+2014), en dashes (U+2013), or `--` sequences? Any smart quotes (U+201C/U+201D, U+2018/U+2019)?
-- Does any sentence start with Additionally, Furthermore, Moreover, Notably, Consequently, In conclusion, Overall, In summary, It is important to note?
 - Does any paragraph contain three parallel adjectives, three parallel short phrases, or three parallel clauses used decoratively?
-- Are there any "It's not X. It's Y.", "Not just X, but Y.", or cousin negation-antithesis contrasts? Apply the swap test: if "It's not Y, it's X" is equally plausible, the contrast is decorative. Drop the negation and state Y directly.
-- Are there any unnamed authorities ("experts argue", "studies show", "observers have cited", "research suggests") I left in?
-- Did I leave any sentence ending with an "-ing" clause that adds no information?
-- Are there any "Despite [positive], [subject] faces challenges" pivots?
+- Is any negation-antithesis left that the script missed ("This isn't about X", "Forget X. Think Y.")? Apply the swap test: if "It's not Y, it's X" reads as well, drop the negation and state Y directly.
+- Did I leave any sentence ending with an "-ing" clause that adds no information, or any "Despite [positive], [subject] faces challenges" pivot?
 - Did I leave any bold-header bullets whose label restates the line that follows (`**X:** X did...`)? A label followed by new detail stays.
-- Are there any "Let me", "I'll", "Happy to", "Let me know if", "I hope this helps", "Perfect!", "Excellent!" remaining?
-- Are there any metaphor tics left ("smoking gun", "load-bearing", "is the contract", "carries the", "corpus" for an ordinary set of documents, a second "byte-identical")? Replace with what the thing is or does.
-- Does the register line still read ELEVATED or SLOPPY? If so, thin the group it names first, working from the words it prints.
-- Is any `dense-run` still standing? Cut inside it, or put a heading or a break where the argument turns.
-- Does the bold line still read HEAVY or ABUSED? Start with the words it prints as bolded most often: a single word bolded four times is emphasis that has stopped working.
-- Are there filler verbs or marketing adjectives left that the script named? Each is one edit applied everywhere, not one per location.
-- Is there any "honest" or "honestly" left whose removal would not change the meaning?
-- Are there abstract metaphor nouns left (substrate, vector, nexus, primitive, bedrock, scaffolding, north star, flywheel) used as metaphor where a plainer word fits? Literal terms of art stay: embedding vector, attack vector, cryptographic primitive, API surface.
+- Are there abstract metaphor nouns left (substrate, vector, nexus, primitive, bedrock, scaffolding, north star, flywheel) used as metaphor where a plainer word fits? Literal terms of art stay.
+- Is any unnamed authority left ("experts argue", "observers have cited")?
+- Does any sentence restate the one before it, or does a noun cycle through synonyms across a passage? Keep the more specific sentence and reuse the noun.
 - Could any sentence appear unchanged in another document on the same topic? If so it says nothing here. Restate it using a fact the input already gives, or cut it. Do not invent the fact.
-- Is any colon joining two clauses where the second neither explains nor specifies the first?
-- Are there "from X to Y" ranges where X and Y are not on a shared scale?
-- Did I leave any title-case headings? A `---` above heading after heading? Any emoji in expository content?
-- Does the rewrite assume frictionless rationality, universal cooperation, or unearned emotional resonance ("communities will enthusiastically adopt", "deeply resonates with")?
-- Does any sentence claim significance, legacy, or a "broader trend" that is not demonstrated by a fact in the same paragraph?
-- Did I introduce any fact, name, number, date, claim, or example not in the original? The `--against` run lists each one it can see as `new-number`, `new-name`, `new-time` or `new-anecdote`. Check each against the original: a numeral for a spelled number or "we found" for "it was found" is the same fact; anything else comes out, whether or not it is true.
-- Does the landing line read HABIT, or the parataxis line UNJOINED? Fold the short closers into the sentence before them; join sentences where one is the reason for the other.
-- Did I rewrite any quoted speech, code block, or direct citation that should have passed through unchanged?
+- Is any colon joining two clauses where the second neither explains nor specifies the first? Are there "from X to Y" ranges where X and Y are not on a shared scale?
+- Does the rewrite assume frictionless rationality or unearned resonance ("communities will enthusiastically adopt", "deeply resonates with"), or claim significance, legacy or a "broader trend" that no fact in the same paragraph shows?
+- Did I add any claim, example or mechanism the original lacks, beyond the `new-*` lines the script listed? It comes out, however true.
+- Did I change the words of any quoted speech, code block, or direct citation? Only Phase 0's dash and quote punctuation changes inside quotations and citations.
 - Does every sentence still carry a claim? Cut any that does not, and do not stop cutting because the rewrite is already shorter.
-- Did any paragraph the script flagged as long survive without being read? Did any padding phrase or doublet survive?
-- Is the rewrite longer than the input? It should never be. If a sentence split added words, undo it.
 - Does any pair of sentences contradict each other?
+
 
 ## Output
 

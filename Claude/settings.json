@@ -4,6 +4,7 @@
   "syncClaudeAiSkills": false,
   "skillListingBudgetFraction": 0.15,
   "env": {
+    "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
     "CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS": "1",
     "CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "1",
     "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "500000",
