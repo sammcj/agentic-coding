@@ -112,9 +112,11 @@ tr.agent td { overflow-wrap: anywhere; }
 /* Themes are sentences read top to bottom, so the cell takes its full height and the panel scrolls under it. With
    themes above them, the lists would shrink to their floor before the panel scrolled, showing one row each, so they
    keep their full height too. */
-.panel:has(.themes) > .grow { flex: none; max-height: 60vh; }  /* the cap keeps each list's caption in reach */
+.panel:has(.themes, .approach) > .grow { flex: none; max-height: 60vh; }  /* the cap keeps each list's caption in reach */
 .themes ul { margin: 0; padding-left: 18px; font: 400 13px/1.5 var(--mono); }
 .themes li { margin: 6px 0; }
+/* The reviewer writes the approach in its own shape, so its line breaks are kept. */
+.approach p { margin: 0; font: 400 13px/1.5 var(--mono); white-space: pre-line; }
 .rate { font: 400 13px var(--mono); color: var(--muted); margin-top: 4px; }
 .note { font: 400 12px/1.5 var(--mono); color: var(--ink); margin-top: 8px;
         border-left: var(--rule) solid var(--accent); padding-left: 9px; }

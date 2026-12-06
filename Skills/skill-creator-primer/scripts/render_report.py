@@ -296,6 +296,14 @@ def themes_block(themes):
             % "".join("<li>%s</li>" % e(t) for t in themes))
 
 
+def approach_block(approach):
+    """The approach reviewer's summary, above the themes: whether the skill's design fits its problem decides whether the
+    findings under it are worth fixing."""
+    if not approach:
+        return ""
+    return '<section class="cell approach"><h2>Approach</h2><p>%s</p></section>\n    ' % e(approach)
+
+
 def agent_block(agent, index_of):
     """The reviewing agent's findings, worst grade first, each row jumping to the line it names."""
     if not agent:
@@ -508,7 +516,7 @@ def mark_line(line, extra=(), scan=True):
     return "".join(out)
 
 
-def render(skill_dir, against=None, use_tiktoken=False, agent=None, themes=()):
+def render(skill_dir, against=None, use_tiktoken=False, agent=None, themes=(), approach=""):
     skill_dir = Path(skill_dir).resolve()
     sized = per_file_tokens(skill_dir, use_tiktoken)
     load = worst_case_load(sized)
@@ -580,7 +588,7 @@ def render(skill_dir, against=None, use_tiktoken=False, agent=None, themes=()):
   </header>
   <div class="panel">
     <section class="cell"><h2>Verdict</h2>%(verdict)s</section>
-    %(themes)s    <section class="cell"><h2>Token budget</h2>%(budget)s%(files)s</section>
+    %(approach)s%(themes)s    <section class="cell"><h2>Token budget</h2>%(budget)s%(files)s</section>
     %(extra)s
     <section class="cell grow rated"><h2>Structure</h2>%(structure)s</section>
     <section class="cell grow"><h2>Wording and emphasis</h2>%(findings)s</section>
@@ -603,11 +611,12 @@ def render(skill_dir, against=None, use_tiktoken=False, agent=None, themes=()):
         "structure": structure_block(pct, found, rows),
         "findings": findings_block(found),
         "extra": extra,
+        "approach": approach_block(approach),
         "themes": themes_block(themes),
         "source": marked_source(skill_dir, blobs, long_code, filler, emphasis, dense, invisible,
                                 redundant, desc_span if description else None, tables, desc_words,
                                 rows, wrapped, smart),
-        "brief": e(brief(skill_dir, load, sized, ceiling, within_budget, spec, found, agent, issues, themes)),
+        "brief": e(brief(skill_dir, load, sized, ceiling, within_budget, spec, found, agent, issues, themes, approach)),
     }
 
 
@@ -624,7 +633,8 @@ def main() -> None:
                     help="the reviewing agent's findings, a JSON array (or - for stdin) of "
                          '{"grade": "spec|primer|judgement", "finding": ..., "where": "path:line", '
                          '"fix": ..., "cite": ...}; only grade and finding are required. To lead the page '
-                         'with themes, pass {"themes": ["..."], "findings": [...]} instead')
+                         'with an approach summary or themes, pass {"approach": "...", "themes": ["..."], "findings": [...]} '
+                         'instead')
     ap.add_argument("-o", "--out", help="output path (default: ~/Downloads, else a temp directory)")
     args = ap.parse_args()
 
@@ -635,10 +645,10 @@ def main() -> None:
         ap.error(f"no SKILL.md in {args.against}")
     if args.tiktoken:
         vs._tiktoken_encoding()
-    agent, themes = None, []
+    agent, themes, approach = None, [], ""
     if args.findings is not None:
         try:
-            agent, themes = load_agent_findings(args.findings)
+            agent, themes, approach = load_agent_findings(args.findings)
         except (OSError, ValueError) as err:
             ap.error(str(err))
 
@@ -651,7 +661,7 @@ def main() -> None:
     # An existing extensionless file or device (/dev/null) stays a file.
     if args.out and (out.is_dir() or args.out.endswith(("/", os.sep)) or (not out.suffix and not out.exists())):
         out = out / name
-    page = render(skill_dir, args.against, args.tiktoken, agent, themes)
+    page = render(skill_dir, args.against, args.tiktoken, agent, themes, approach)
     # A sandboxed agent often sees Downloads but cannot write to it, so the default retries in the temp directory. An
     # explicit -o is the user's choice and is never second-guessed.
     targets = [out] if args.out else [out, Path(tempfile.gettempdir()) / name]

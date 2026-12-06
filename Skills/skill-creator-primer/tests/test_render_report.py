@@ -383,6 +383,12 @@ class BriefTests(unittest.TestCase):
         self.assertIn("Cut words, not behaviour", text)
         self.assertNotIn("except where", text)
 
+    def test_the_brief_matches_its_work_to_the_users_request(self):
+        text, _ = self.brief_of("# H\n\nA comprehensive plan.\n")
+        opening = text.split("\n\n")[0]
+        self.assertIn("If the user asked for changes, fix the following", opening)
+        self.assertIn("if they asked for a review or feedback, report on it without editing", opening)
+
     def test_every_finding_kind_carries_its_reason(self):
         text, _ = self.brief_of("# H\n\n" + BLOB + "\n\n" + FENCE + "\n\nA robust plan.\n")
         for rule in ("blob", "code", "puffery"):
@@ -1158,13 +1164,42 @@ class VerdictTests(unittest.TestCase):
 
 
 class AgentFindingTests(unittest.TestCase):
-    def render(self, body, agent, themes=()):
+    def render(self, body, agent, themes=(), approach=""):
         patch = unittest.mock.patch.object(rr, "spec_findings", return_value=([], []))
         patch.start()
         self.addCleanup(patch.stop)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        return rr.render(build_skill(Path(tmp.name), body), agent=agent, themes=themes)
+        return rr.render(build_skill(Path(tmp.name), body), agent=agent, themes=themes, approach=approach)
+
+    def test_the_approach_sits_under_the_verdict_above_the_themes(self):
+        page = self.render("# H\n\nShort.\n", [rm.AgentFinding("judgement", "x")], ["Too long."],
+                           approach="Solves X. I would use one script; the skill chains three skills.")
+        panel = page[page.index('<div class="panel">'):]
+        self.assertLess(panel.index("<h2>Verdict</h2>"), panel.index('<section class="cell approach">'))
+        self.assertLess(panel.index('<section class="cell approach">'), panel.index('<section class="cell themes">'))
+        self.assertIn("I would use one script; the skill chains three skills.", panel)
+
+    def test_no_approach_cell_without_one(self):
+        page = self.render("# H\n\nShort.\n", [rm.AgentFinding("primer", "x")])
+        self.assertNotIn('class="cell approach"', page)
+        self.assertNotIn("Approach:", html.unescape(page))
+
+    def test_the_approach_is_escaped(self):
+        page = self.render("# H\n\nShort.\n", [], approach="<script>x</script>")
+        self.assertNotIn("<script>x</script>", page)
+
+    def test_the_brief_leads_with_the_approach_before_the_themes(self):
+        page = self.render("# H\n\nShort.\n", [rm.AgentFinding("primer", "Dup.")], ["Too long."],
+                           approach="Matches how I would solve it.")
+        text = html.unescape(page[page.index('<pre id="brief"'):])
+        self.assertLess(text.index("Approach: Matches how I would solve it."), text.index("Themes:"))
+
+    def test_the_brief_asks_before_a_judgement_call_that_changes_behaviour(self):
+        page = self.render("# H\n\nShort.\n", [rm.AgentFinding("judgement", "Replace the chain with one script.")])
+        text = html.unescape(page[page.index('<pre id="brief"'):])
+        header = next(line for line in text.splitlines() if line.startswith("Agent review findings"))
+        self.assertIn("ask the user before applying one that changes what the skill does", header)
 
     def test_themes_sit_under_the_verdict_above_the_evidence(self):
         page = self.render("# H\n\nShort.\n", [rm.AgentFinding("primer", "x")], ["Too long.", "Repeats itself."])
@@ -1375,7 +1410,7 @@ class LoadAgentFindingsTests(unittest.TestCase):
 
     def test_optional_fields_default_empty(self):
         self.assertEqual(self.load('[{"grade": "spec", "finding": "x"}]'),
-                         ([rm.AgentFinding("spec", "x")], []))
+                         ([rm.AgentFinding("spec", "x")], [], ""))
 
     def test_rejects_an_unknown_grade(self):
         with self.assertRaisesRegex(ValueError, "entry 0.*grade"):
@@ -1391,7 +1426,14 @@ class LoadAgentFindingsTests(unittest.TestCase):
 
     def test_an_object_carries_themes_beside_the_findings(self):
         self.assertEqual(self.load('{"themes": [" Too long. "], "findings": [{"grade": "spec", "finding": "x"}]}'),
-                         ([rm.AgentFinding("spec", "x")], ["Too long."]))
+                         ([rm.AgentFinding("spec", "x")], ["Too long."], ""))
+
+    def test_an_object_carries_an_approach_summary(self):
+        self.assertEqual(self.load('{"approach": " Fits the problem. ", "findings": []}'), ([], [], "Fits the problem."))
+
+    def test_rejects_an_approach_that_is_not_a_string(self):
+        with self.assertRaisesRegex(ValueError, '"approach" must be a string'):
+            self.load('{"approach": ["x"], "findings": []}')
 
     def test_rejects_an_unknown_top_level_key(self):
         with self.assertRaisesRegex(ValueError, "unknown key summary"):
@@ -1428,12 +1470,12 @@ class LoadAgentFindingsTests(unittest.TestCase):
         with tempfile.NamedTemporaryFile("wb", suffix=".json", delete=False) as fh:
             fh.write(b'\xef\xbb\xbf[{"grade": "spec", "finding": "x"}]')
         self.addCleanup(lambda: os.unlink(fh.name))
-        self.assertEqual(rr.load_agent_findings(fh.name), ([rm.AgentFinding("spec", "x")], []))
+        self.assertEqual(rr.load_agent_findings(fh.name), ([rm.AgentFinding("spec", "x")], [], ""))
 
     def test_stdin_is_utf8_whatever_the_console_code_page(self):
         raw = '[{"grade": "spec", "finding": "café"}]'.encode()
         with unittest.mock.patch("sys.stdin", io.TextIOWrapper(io.BytesIO(raw), encoding="cp1252")):
-            self.assertEqual(rr.load_agent_findings("-"), ([rm.AgentFinding("spec", "café")], []))
+            self.assertEqual(rr.load_agent_findings("-"), ([rm.AgentFinding("spec", "café")], [], ""))
 
 
 class GotoForTests(unittest.TestCase):

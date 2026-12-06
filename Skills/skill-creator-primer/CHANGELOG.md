@@ -5,6 +5,7 @@
 ## 2026-12-07
 
 - New approach review pass (`references/approach-review.md`): reasons about the problem before reading the skill, then judges whether its approach fits. Runs in parallel with logic as sub-agents while the main agent does form. Section renamed "Reviewing a Skill or Custom Agent". Whole-skill method and vehicle checks moved from logic to approach; approach gaps block only when confirmed with cited evidence.
+- HTML report: optional `approach` string in `--findings`, shown under the verdict and opening the brief. The copied brief now tells the receiving agent to fix only when the user asked for changes (else report), and to ask before applying a judgement call that changes what the skill does.
 - New possible `vague-referent` ("some of these things", pronoun "some of these") and probable `odd-heading` ("Files worth knowing", "Short version", "What you need to know"). Synced with rewrite-slop.
 - `carries` + an abstract noun (claim, meaning, information, procedure, nothing...) is now explicitly a `metaphor-tic`; any other "carries the/a" moves to the new possible (`?`) `metaphor-tic-carries`. New possible `measured-not-guessed` ("measured rather than guessed", "tested, not guessed", "instead of guessing", reversed form). Possible rules are listed apart with their caveat and never count toward the no-op rate. Synced with rewrite-slop.
 

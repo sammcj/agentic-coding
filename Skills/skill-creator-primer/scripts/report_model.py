@@ -42,8 +42,8 @@ class AgentFinding(NamedTuple):
 
 
 def load_agent_findings(path):
-    """([AgentFinding], [theme]) from a JSON file, or "-" for stdin: a bare array of findings, or an object
-    {"themes": [str], "findings": [...]}. Raises ValueError naming the first bad entry, since the agent that wrote the
+    """([AgentFinding], [theme], approach) from a JSON file, or "-" for stdin: a bare array of findings, or an object
+    {"approach": str, "themes": [str], "findings": [...]}. Raises ValueError naming the first bad entry, since the agent that wrote the
     file is the one reading the error."""
     # Bytes, so json detects the encoding: a BOM, or a console code page on stdin, would otherwise garble or reject it.
     raw = sys.stdin.buffer.read() if path == "-" else Path(path).read_bytes()
@@ -51,11 +51,15 @@ def load_agent_findings(path):
         data = json.loads(raw)
     except ValueError as err:
         raise ValueError("--findings is not valid JSON: %s" % err) from None
-    themes = []
+    themes, approach = [], ""
     if isinstance(data, dict):
-        unknown = sorted(set(data) - {"themes", "findings"})
+        unknown = sorted(set(data) - {"approach", "themes", "findings"})
         if unknown:
-            raise ValueError("--findings: unknown key %s, expected themes, findings" % ", ".join(unknown))
+            raise ValueError("--findings: unknown key %s, expected approach, themes, findings" % ", ".join(unknown))
+        approach = data.get("approach") or ""
+        if not isinstance(approach, str):
+            raise ValueError("--findings: \"approach\" must be a string")
+        approach = approach.strip()
         themes = data.get("themes") or []
         if not isinstance(themes, list) or not all(isinstance(t, str) and t.strip() for t in themes):
             raise ValueError("--findings: \"themes\" must be an array of non-empty strings")
@@ -64,7 +68,8 @@ def load_agent_findings(path):
         themes = [t.strip() for t in themes]
         data = data.get("findings", [])
     if not isinstance(data, list):
-        raise ValueError("--findings must be a JSON array of finding objects, or {\"themes\": [...], \"findings\": [...]}")
+        raise ValueError("--findings must be a JSON array of finding objects, or {\"approach\": ..., \"themes\": [...], "
+                         "\"findings\": [...]}")
     out = []
     for i, item in enumerate(data):
         if not isinstance(item, dict) or not str(item.get("finding", "")).strip():
@@ -77,7 +82,7 @@ def load_agent_findings(path):
             raise ValueError("--findings entry %d: unknown key %s, expected %s"
                              % (i, ", ".join(unknown), ", ".join(AgentFinding._fields)))
         out.append(AgentFinding(**{k: str(item.get(k) or "").strip() for k in AgentFinding._fields}))
-    return out, themes
+    return out, themes, approach
 
 
 def why_for(rule):
@@ -504,7 +509,7 @@ def collect(blobs, long_code, filler, index_of, emphasis=None, dense=(),
     return found
 
 
-def brief(skill_dir, load, sized, ceiling, within_budget, spec, found, agent=None, issues=(), themes=()):
+def brief(skill_dir, load, sized, ceiling, within_budget, spec, found, agent=None, issues=(), themes=(), approach=""):
     """The findings as text, sized to paste into another agent.
 
     Grouped by rule and carrying each rule's reason. A list of bare rule names
@@ -515,13 +520,18 @@ def brief(skill_dir, load, sized, ceiling, within_budget, spec, found, agent=Non
     something that may render it as markdown, where a wrap reflows anyway.
     """
     rating = vs.token_rating(load)
-    out = ["Skill report for %s. Load the skill-creator-primer skill, then fix the "
-           "following. Cut words, not behaviour: every instruction the skill carries "
+    # The receiving agent sees what the user asked of it; the renderer does not, so the brief hands it the branch.
+    out = ["Skill report for %s. Load the skill-creator-primer skill. If the user asked for changes, fix the "
+           "following; if they asked for a review or feedback, report on it without editing. Cut words, not behaviour: "
+           "every instruction the skill carries "
            "has to survive%s." % (os.path.basename(str(skill_dir)),
                                   # A contradiction or logic finding is cured by changing an instruction.
                                   ", except where an agent review finding below says the behaviour is wrong" if agent else ""),
            "", verdict_line(issues), ""]
-    # Themes lead: the receiving agent fixes causes, and each finding below is evidence for one of them.
+    # The approach verdict leads: if it changes the design, fixing the findings under it is wasted work.
+    if approach:
+        out += ["Approach: %s" % approach, ""]
+    # Themes lead the findings: the receiving agent fixes causes, and each finding below is evidence for one of them.
     if themes:
         out += ["Themes:"] + ["- %s" % t for t in themes] + [""]
 
@@ -547,7 +557,8 @@ def brief(skill_dir, load, sized, ceiling, within_budget, spec, found, agent=Non
 
     # Listed one per line, never grouped: each is a sentence of its own rather than another hit of a rule.
     if agent:
-        out.append("Agent review findings (spec and primer grades block):")
+        out.append("Agent review findings (spec and primer grades block; weigh each judgement call, and ask the user "
+                   "before applying one that changes what the skill does):")
         for a in sorted(agent, key=lambda a: RANK[a.conf]):
             out.append("- [%s]%s %s%s%s" % (a.grade, " %s:" % a.where if a.where else "", a.finding,
                                            " Fix: %s" % a.fix if a.fix else "",

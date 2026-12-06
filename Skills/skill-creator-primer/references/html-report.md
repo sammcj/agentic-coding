@@ -15,15 +15,17 @@ Writes one self-contained HTML file and prints the absolute path.
 
 ## Passing your findings
 
-When you reviewed the skill (see "Reviewing a Skill or Custom Agent"), pass your themes and graded findings with `--findings`, a JSON file or `-` for stdin. Themes sit under the verdict and lead the brief; findings get their own cell and brief section, and spec and primer grades fail the verdict. A bare findings array also works:
+When you reviewed the skill (see "Reviewing a Skill or Custom Agent"), pass your approach summary, themes and graded findings with `--findings`, a JSON file or `-` for stdin. The approach summary sits under the verdict and opens the brief, then the themes; findings get their own cell and brief section, and spec and primer grades fail the verdict. A bare findings array also works:
 
 ```json
-{"themes": ["Prose restates what the scripts already check."],
+{"approach": "Fits the problem: I would also wrap the CLI in one script.",
+ "themes": ["Prose restates what the scripts already check."],
  "findings": [{"grade": "primer", "finding": "Prerequisites restate the script's own checks.",
   "where": "SKILL.md:12", "fix": "Delete the list.", "cite": "Failure Modes: Tool compensation"}]}
 ```
 
 - `grade` is `spec`, `primer` or `judgement`; `finding` is one sentence. Both are required.
+- `approach` is the approach review's answer, condensed: the problem as framed, how the reviewer would solve it, and whether the skill's approach matches.
 - `where` as `path:line` makes the row jump to the line. Put judgement calls the page cannot make here (a flagged word correct in context, a blob that earns its length) rather than in chat. They inform the reader; the mechanical verdict stays as it is.
 - Leave out mechanical findings the page already lists.
 
