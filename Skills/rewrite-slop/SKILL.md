@@ -300,6 +300,7 @@ Sentences containing no flagged span pass through unchanged. Be conservative: ov
 - Could any sentence appear unchanged in another document on the same topic? If so it says nothing here. Restate it using a fact the input already gives, or cut it. Do not invent the fact.
 - Is any colon joining two clauses where the second neither explains nor specifies the first? Are there "from X to Y" ranges where X and Y are not on a shared scale?
 - Does the rewrite assume frictionless rationality or unearned resonance ("communities will enthusiastically adopt", "deeply resonates with"), or claim significance, legacy or a "broader trend" that no fact in the same paragraph shows?
+- Does any line repeat an instruction the writer was given instead of telling the reader something ("Real services, no mocks" in a test description, "Processed entirely in your browser" on an internal tool)? Cut it unless the reader needs that fact to use the thing.
 - Did I add any claim, example or mechanism the original lacks, beyond the `new-*` lines the script listed? It comes out, however true.
 - Did I change the words of any quoted speech, code block, or direct citation? Only Phase 0's dash and quote punctuation changes inside quotations and citations.
 - Is any abstract word repeated across sections for different things (a pet word such as "invariants" or "surface")? Name the specific thing each time, or define the word once and keep to that meaning.

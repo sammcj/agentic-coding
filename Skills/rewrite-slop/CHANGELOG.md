@@ -2,6 +2,10 @@
 
 <!-- AI agents: After completing changes to this project, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. No versioning is required. -->
 
+## 2026-12-08
+
+- From the "LLM UI Smells" gist: `ui-slop.md` adds the stock tasteful look (cream paper, editorial serif, terracotta or sage), badges for the normal state, cards inside cards, system and data-model leakage in copy, hints that repeat their button, and disabled buttons labelled with instructions. The candidate `rg` pattern matches the tasteful fonts and paper colour. Phase 4 asks whether any line repeats an instruction the writer was given.
+
 ## 2026-12-07
 
 - From the "Why I Hate AI Documentation" review: new possible `vague-referent` ("some of these things", pronoun "some of these") and probable `odd-heading` ("Files worth knowing", "Short version", "What you need to know"); "invariant" added to the adjudication group. Rubric adds vague referents, ownership one-liners and chat-register headings. Phase 4 adds three questions: a pet word repeated for different things, terms never defined for the reader, and follow-ups the text cannot answer.

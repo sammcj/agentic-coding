@@ -5,7 +5,7 @@ Read this when the input is an interface: a screenshot, a page, or component and
 ## Steps
 
 1. Create a task per step, each with its completion criterion.
-2. Take stock of the interface. View screenshots; for code, read the components and styles, then run `rg -n 'gradient|backdrop-(filter|blur)|animate-(pulse|ping)|border-l-[0-9]|glow|\bInter\b|JetBrains' <dir> | head -100` to find candidate tells.
+2. Take stock of the interface. View screenshots; for code, read the components and styles, then run `rg -n 'gradient|backdrop-(filter|blur)|animate-(pulse|ping)|border-l-[0-9]|glow|\bInter\b|JetBrains|Fraunces|Playfair|Cormorant|(?i:fbf9f5)' <dir> | head -100` to find candidate tells.
 3. Judge each candidate against the tells below. For every one, ask what information the element gives the user. An element that gives none is slop.
 4. Collect the interface copy and run it through the text phases.
 5. Report or fix, whichever the user asked for. A review lists each finding as element, tell and fix, grouped by the headings below. A rewrite edits the code, keeps behaviour and data unchanged, and gets a screenshot afterwards when the environment can take one.
@@ -19,10 +19,12 @@ Read this when the input is an interface: a screenshot, a page, or component and
 - Radial glow blobs behind the content, dark navy with coloured haze. Use a plain background.
 - Glassmorphism: translucent blurred panels over glowing gradients. Use opaque surfaces with enough contrast.
 - The stock brutalist variant: yellow and black, hard offset shadows, an ASCII-art banner, SCREAMING_SNAKE labels. Every model produces the same one. If brutalism is the brief, design it for this product.
+- The stock tasteful variant, which models reach for when steered off purple: cream paper (`#FBF9F5`), an editorial serif (Fraunces, Playfair, Cormorant) beside JetBrains Mono, terracotta, clay or sage accents. It is as much a default as the gradient. Pick the look from the product and its users, so an inventory tracker does not read as an apothecary catalogue.
 
 ### Decoration without state
 
 - Status badges that can only ever show one value: "Active" on an ID that logs you out when inactive, "Active Student", "Verified" beside a logo, a green dot on an avatar. Test: can the badge ever show something else? If not, delete it.
+- Badges for the normal state: "LIVE", "SYNCED", "SYSTEM READY" on a page that is working as expected. Show a badge only for a state the user has to notice, such as "Disconnected", "Error" or "Syncing (3 left)".
 - Pulsing dots and pills (`animate-pulse`, `animate-ping`) on static content. Save motion for something that is changing, such as a live connection or a running job.
 - Fingernail cards: a rounded card with a thick coloured stripe down the left edge. Remove the stripe unless its colour encodes a category the user reads.
 - An icon before every line of metadata (clock, person, door) where the value already says what it is. Keep an icon only where it reads faster than the label.
@@ -42,16 +44,20 @@ Read this when the input is an interface: a screenshot, a page, or component and
 - Elements outside a box drift out of alignment: SVGs, ASCII art, timeline dots against their rail, time labels against their markers, icons against the text baseline. Measure rather than judge by eye: inspect the computed boxes, or overlay a grid on the screenshot.
 - The landing-page template: an announcement pill, a headline with a coloured word, a grey subtitle, a code block or CTA pair, a strip of mono caps stats, and a glow behind it all. Build the page around what the product does.
 - Vanity numbers and gauges: "50,000+ combinations", "335+ CITIES · ~3S TO URL", a 0% progress bar with "(0/13 TASKS)" on a checklist, an unrequested "SFX: ON" toggle. Show a number only when the user acts on it.
+- Cards inside cards: every block wrapped in the same bordered, rounded, shadowed box (`border rounded-xl p-4 shadow-sm`), nested two or three deep. Separate content with spacing, a divider or type size, and give the main workspace more room than the secondary details.
 
 ### Copy
 
 - Prompt leakage: text that repeats what the builder told the agent. "Built with Hugo. Written from Neovim", "Built with modern C++20", "One campus. One app." (the brief to merge three campus apps shows through). Test: would a user of this screen care? If not, cut it.
+- System and data-model leakage: copy that reports the server's state or a database field instead of the user's task. "Your upload is in the queue", "Not processed yet", or `[Save 3 contacts as known people]` built from a field `relation: known`. Write it from the user's side: what they have, or what they can do next.
+- A hint beside a button that repeats the button: `[Add a reference]` with "Add a reference to something whose value you know, then type its value". Make the label exact (`[Add a known value]`) and drop the hint.
+- A disabled button labelled with an instruction: `[Select items to import]`. Label it with its action (`[Import]`) and let the disabled state show that nothing is selected.
 - Hype vocabulary: elevate, seamless, next-generation, supercharge, unleash, empower, revolutionise. Tier 3 covers these; replace each with what the feature does.
 - A grey subtitle under every H1 ("Experience the power of task management with our intuitive interface"), and greetings like "Welcome to your Dashboard, [Name] ✨". Title a working screen with what is on it, and drop the subtitle.
 
 ## Not slop on their own
 
-- One gradient, one accent, or one badge whose state varies
+- One gradient, one accent, or one badge showing a state that is not the default
 - Inter, a mono font in a code view, a dark theme, rounded corners
 - A stripe or icon that encodes a category the user filters by
 - Brutalism or glass chosen on purpose and applied consistently
