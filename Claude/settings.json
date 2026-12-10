@@ -596,7 +596,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude 2>/dev/null || true'",
             "timeout": 5
           }
         ]
@@ -908,7 +908,8 @@
         ".ruff_cache",
         "~/Library/Mobile Documents/com~apple~CloudDocs/Documents/Wisdom",
         "~/.claude/skills/openspeccer/.ruff_cache",
-        "~/.claude/skills/release-debrief/resources/outputs"
+        "~/.claude/skills/release-debrief/resources/outputs",
+        "~/.cache"
       ],
       "denyWrite": [
         "~/.ssh",

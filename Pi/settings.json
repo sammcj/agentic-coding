@@ -53,7 +53,6 @@
     "npm:pi-context-view",
     "npm:@mrclrchtr/supi-ask-user"
   ],
-  "showCacheMissNotices": true,
   "terminal": {
     "showTerminalProgress": true
   },

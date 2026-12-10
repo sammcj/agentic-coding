@@ -2,6 +2,10 @@
 
 <!-- AI agents: After completing changes to this project, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. No versioning is required. -->
 
+## 2026-12-08
+
+- "Fossilised diff" also covers text echoing the authoring brief ("kept short as requested", "no mocks per the brief").
+
 ## 2026-12-07
 
 - New approach review pass (`references/approach-review.md`): reasons about the problem before reading the skill, then judges whether its approach fits. Runs in parallel with logic as sub-agents while the main agent does form. Section renamed "Reviewing a Skill or Custom Agent". Whole-skill method and vehicle checks moved from logic to approach; approach gaps block only when confirmed with cited evidence.

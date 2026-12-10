@@ -1,6 +1,6 @@
 ---
 name: liteparse
-description: Provides fast document to markdown extraction. Use this skill when the user asks to parse, perform multi-format document conversion or spatially extract text from an unstructured file (PDF, DOCX, PPTX, XLSX, images, etc.) locally.
+description: Use liteparse for fast local extraction of text, Markdown or bounding-box JSON from PDF, Office files and images, or to render document pages as images. For accurate tables, multi-column reading order or non-Latin scripts, use docling instead.
 ---
 
 # LiteParse Skill
@@ -60,51 +60,45 @@ Screenshots are useful for LLM agents that need to see visual layout.
 # All pages
 lit screenshot document.pdf -o ./screenshots
 
-# Specific pages
-lit screenshot document.pdf --pages "1,3,5" -o ./screenshots
+# Specific pages or a range
+lit screenshot document.pdf --target-pages "1,3,5-10" -o ./screenshots
 
-# High-DPI PNG
-lit screenshot document.pdf --dpi 300 --format png -o ./screenshots
-
-# Page range
-lit screenshot document.pdf --pages "1-10" -o ./screenshots
+# High DPI
+lit screenshot document.pdf --dpi 300 -o ./screenshots
 ```
 
----
+### Charts, diagrams and infographics
 
-## Step 3 - Key Options Reference
-
-### OCR Options
-
-| Option | Description |
-|--------|-------------|
-| (default) | Tesseract.js - zero setup, built-in |
-| `--ocr-language fra` | Set OCR language (ISO code) |
-| `--ocr-server-url <url>` | Use external HTTP OCR server (EasyOCR, PaddleOCR, custom) |
-| `--no-ocr` | Disable OCR entirely |
-
-### Output Options
-
-| Option | Description |
-|--------|-------------|
-| `--format json` | Structured JSON with bounding boxes |
-| `--format text` | Plain text (default) |
-| `-o <file>` | Save output to file |
-
-### Performance / Quality Options
-
-| Option | Description |
-|--------|-------------|
-| `--dpi <n>` | Rendering DPI (default: 150; use 300 for high quality) |
-| `--max-pages <n>` | Limit pages parsed |
-| `--target-pages <pages>` | Parse specific pages (e.g. `"1-5,10"`) |
-| `--no-precise-bbox` | Disable precise bounding boxes (faster) |
-| `--skip-diagonal-text` | Ignore rotated/diagonal text |
-| `--preserve-small-text` | Keep very small text that would otherwise be dropped |
+Text and Markdown output hold no chart values, only scattered axis ticks and legend text, and OCR can misread printed labels (114 read as 14). To read a chart, screenshot its page and read the PNG with a vision-capable model, mapping each series to its legend colour.
 
 ---
 
-## Step 4 - Using a Config File
+## Step 2 - Key Options Reference
+
+### OCR options
+
+- Default: Tesseract.js, built in.
+- `--ocr-language fra` sets the OCR language (ISO code).
+- `--ocr-server-url <url>` uses an external HTTP OCR server (EasyOCR, PaddleOCR, custom).
+- `--no-ocr` disables OCR.
+
+### Output options
+
+- `--format text` (default) gives plain text.
+- `--format markdown` gives headings, tables and image placeholders.
+- `--format json` gives text items with bounding boxes.
+- `-o <file>` saves the output to a file.
+
+### Performance and quality options
+
+- `--dpi <n>` sets the rendering DPI (default 150; 300 for small text).
+- `--max-pages <n>` limits the pages parsed.
+- `--target-pages <pages>` parses only those pages, e.g. `"1-5,10"`.
+- `--preserve-small-text` keeps very small text that would otherwise be dropped.
+
+---
+
+## Step 3 - Using a Config File
 
 For repeated use with consistent options, generate a `liteparse.config.json`:
 
@@ -139,7 +133,7 @@ lit parse document.pdf --config liteparse.config.json
 
 ---
 
-## Step 5 - HTTP OCR Server API (Advanced)
+## Step 4 - HTTP OCR Server API (Advanced)
 
 If the user wants to plug in a custom OCR backend, the server must implement:
 
@@ -160,12 +154,10 @@ Ready-to-use wrappers exist for EasyOCR and PaddleOCR in the LiteParse repo.
 
 ## Supported Input Formats
 
-| Category | Formats |
-|----------|---------|
-| PDF | `.pdf` |
-| Word | `.doc`, `.docx`, `.docm`, `.odt`, `.rtf` |
-| PowerPoint | `.ppt`, `.pptx`, `.pptm`, `.odp` |
-| Spreadsheets | `.xls`, `.xlsx`, `.xlsm`, `.ods`, `.csv`, `.tsv` |
-| Images | `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.tiff`, `.webp`, `.svg` |
+- PDF: `.pdf`
+- Word: `.doc`, `.docx`, `.docm`, `.odt`, `.rtf`
+- PowerPoint: `.ppt`, `.pptx`, `.pptm`, `.odp`
+- Spreadsheets: `.xls`, `.xlsx`, `.xlsm`, `.ods`, `.csv`, `.tsv`
+- Images: `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.tiff`, `.webp`, `.svg`
 
 Office documents require LibreOffice; images require ImageMagick. LiteParse auto-converts these formats to PDF before parsing.

@@ -2,7 +2,7 @@
 name: skill-creator-primer
 description: You **MUST** load this skill before the skill-creator skill AND before making ANY change to, or conducting a review of ANY Agent Skill. Triggers include creating, editing, reviewing, or contributing to any part of an Agent Skill (description, frontmatter, body, references, scripts, trigger evals, conflicts, etc).
 metadata:
-  version: 2026-12-07
+  version: 2026-12-08
   skill-lint:
     max-load-tokens: 12000 # primer skill accepted as being larger
 hooks:
@@ -365,7 +365,7 @@ Diagnose an oversized or unreliable skill against these modes and apply the cure
 - **Buried instructions** - instructions or logic carried in paragraph prose or oversized list items, in the body or in description/frontmatter/schema fields. Cure: convert per "Structure over prose" (Skill Writing Tips); the validator's blob list locates offenders.
 - **Contradiction** - two places disagree (description vs body, SKILL.md vs a reference, text vs a script), so behaviour varies with which one the agent reads. Usually drifted duplication. Cure: settle which is right, keep one copy.
 - **Railroading** - MUST-level rules or fixed steps that fire on every request, needed or not. Test: name a real request the step is wasted on; with none, it is a guardrail. Cure: gate the step on its condition, or raise its degree of freedom.
-- **Fossilised diff** - the body narrates its own history: ticket IDs, amendment notes, superseded mechanisms, rationale addressed to a reviewer. Cure: state current behaviour only, readable to an agent that never saw a prior version; provenance lives in the changelog and git.
+- **Fossilised diff** - the body narrates its own history or echoes the brief it was written to: ticket IDs, amendment notes, superseded mechanisms, rationale addressed to a reviewer, compliance lines addressed to the requester ("kept short as requested", "no mocks per the brief"). Cure: state current behaviour only, readable to an agent that never saw a prior version; provenance lives in the changelog and git.
 
 ## Self-Review Protocol
 
