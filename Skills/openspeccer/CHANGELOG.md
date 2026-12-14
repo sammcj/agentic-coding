@@ -4,7 +4,7 @@
 
 ## 2026-12-14
 
-- Change tabs default to workflow order (proposal, design, specs, tasks) and open on the furthest stage.
+- Change tabs default to workflow order (proposal, design, specs, tasks), opening on the furthest stage.
 - Page back arrow returns to the previous in-app page, e.g. the dashboard.
 
 ## 2026-11-16

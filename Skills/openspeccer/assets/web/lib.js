@@ -108,15 +108,13 @@ export function parseHash() {
   return { parts: path.split("/").filter(Boolean).map(decodeURIComponent), query: new URLSearchParams(query) };
 }
 
-// Each history entry records how many in-app pages precede it, so a page's back arrow can
+// Each history entry records whether an in-app page precedes it, so a page's back arrow can
 // return to where the reader came from. A link click makes a new entry with no state.
 // Guarded because tests import this module under node, which has no history.
 if (globalThis.history) {
-  let depth = history.state?.depth ?? 0;
-  if (history.state?.depth === undefined) history.replaceState({ depth }, "");
+  if (history.state?.inApp === undefined) history.replaceState({ inApp: false }, "");
   addEventListener("hashchange", () => {
-    if (history.state?.depth === undefined) history.replaceState({ depth: ++depth }, "");
-    else depth = history.state.depth;
+    if (history.state?.inApp === undefined) history.replaceState({ inApp: true }, "");
   });
 }
 
@@ -124,7 +122,7 @@ if (globalThis.history) {
 // otherwise lets the link's own href apply.
 export function goBack(e) {
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  if (!(history.state?.depth > 0)) return;
+  if (!history.state?.inApp) return;
   e.preventDefault();
   history.back();
 }

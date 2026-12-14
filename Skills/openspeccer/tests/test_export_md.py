@@ -190,6 +190,40 @@ class ExportMarkdownTest(unittest.TestCase):
         both = call("views/changes.js", "changeMarkdown", CHANGE, "sub", arts)
         self.assertIn("**`meta.yaml`**\n\n```yaml\na: 1\n```", both)
 
+    def test_workflow_sort_orders_stages_then_schema_then_path(self) -> None:
+        def art(id: str, kind: str = "markdown", schema: str | None = None) -> dict:
+            return {"id": id, "kind": kind, "path": id, "title": id, "schema_artifact": schema}
+
+        arts = [
+            art("notes"),
+            art("tasks", "tasks"),
+            art("research", schema="research"),
+            art("specs", "specs"),
+            art("design"),
+            art("proposal"),
+        ]
+        order = ["research", "proposal"]
+        got = call("views/changes.js", "sortArtifacts", arts, "workflow", order)
+        want = ["proposal", "design", "specs", "tasks", "research", "notes"]
+        self.assertEqual([a["id"] for a in got], want)
+
+    def test_default_tab_is_furthest_stage(self) -> None:
+        def ids(*arts: tuple[str, str]) -> list[dict]:
+            return [{"id": i, "kind": k, "path": i} for i, k in arts]
+
+        p, d, s, t = ("proposal", "markdown"), ("design", "markdown"), ("specs", "specs"), ("plan", "tasks")
+
+        def pick(arts: list[dict]) -> str | None:
+            return (call("views/changes.js", "furthestStage", arts) or {}).get("id")
+
+        self.assertEqual(pick(ids(p, d, s, t)), "plan")
+        self.assertEqual(pick(ids(p, d, s)), "specs")
+        self.assertEqual(pick(ids(p, d)), "design")
+        self.assertEqual(pick(ids(p)), "proposal")
+        # An untracked tasks.md is a plain document, so it doesn't win over specs.
+        self.assertEqual(pick(ids(p, s, ("tasks", "markdown"))), "specs")
+        self.assertIsNone(pick(ids(("notes", "markdown"))))
+
 
 if __name__ == "__main__":
     unittest.main()

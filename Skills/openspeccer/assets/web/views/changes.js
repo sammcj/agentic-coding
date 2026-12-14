@@ -99,31 +99,28 @@ const ART_SORTS = [
 
 // The order an OpenSpec change is written in. Other artifacts follow, by schema order then path.
 const WORKFLOW = ["proposal", "design", "specs", "tasks"];
-const stage = (a) => (a.kind === "specs" || a.kind === "tasks" ? a.kind : a.id);
+// A `tasks.md` the schema doesn't track is an ordinary document, not the tasks stage.
+const stage = (a) => (a.kind === "specs" || a.kind === "tasks" ? a.kind : a.id === "tasks" ? null : a.id);
 
-function sortArtifacts(arts, mode, order) {
+export function sortArtifacts(arts, mode, order) {
+  const schemaRank = (a) => {
+    const i = order ? order.indexOf(a.schema_artifact) : -1;
+    return i < 0 ? (order?.length ?? 0) : i;
+  };
+  const byRank = (rank) => [...arts].sort((a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path));
   if (mode === "workflow") {
-    const rank = (a) => {
+    return byRank((a) => {
       const w = WORKFLOW.indexOf(stage(a));
-      if (w >= 0) return w;
-      const s = order ? order.indexOf(a.schema_artifact) : -1;
-      return WORKFLOW.length + (s < 0 ? (order?.length ?? 0) : s);
-    };
-    return [...arts].sort((a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path));
+      return w >= 0 ? w : WORKFLOW.length + schemaRank(a);
+    });
   }
   if (mode === "alpha") return [...arts].sort((a, b) => a.title.localeCompare(b.title));
-  if (mode === "schema" && order) {
-    const rank = (a) => {
-      const i = order.indexOf(a.schema_artifact);
-      return i < 0 ? order.length : i;
-    };
-    return [...arts].sort((a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path));
-  }
+  if (mode === "schema" && order) return byRank(schemaRank);
   return arts; // the server sends newest first
 }
 
 // The tab a change opens on: the furthest workflow stage it has.
-function furthestStage(arts) {
+export function furthestStage(arts) {
   for (const s of [...WORKFLOW].reverse()) {
     const a = arts.find((x) => stage(x) === s);
     if (a) return a;
@@ -225,7 +222,10 @@ export function ChangeDetail({ slug, query, expand = false }) {
   const f = filter.trim().toLowerCase();
   if (f) arts = arts.filter((a) => a.title.toLowerCase().includes(f) || a.path.toLowerCase().includes(f));
   const current =
-    c.artifacts.find((a) => a.id === query.get("tab")) || furthestStage(arts) || arts[0] || c.artifacts[0];
+    c.artifacts.find((a) => a.id === query.get("tab")) ||
+    (sortMode === "workflow" ? furthestStage(arts) : null) ||
+    arts[0] ||
+    c.artifacts[0];
   const choose = (mode) => {
     setSortMode(mode);
     setPref("artifact-sort", mode);
