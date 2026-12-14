@@ -1,5 +1,5 @@
 // Small presentational pieces shared across views.
-import { html } from "./lib.js";
+import { goBack, html } from "./lib.js";
 
 export const LANES = [
   { id: "proposed", label: "Proposed" },
@@ -70,7 +70,7 @@ export function Select({ label, value, options, onChange }) {
 
 export function PageHeader({ title, sub, children, back }) {
   return html`<header class="page-header">
-    ${back && html`<a class="back" href=${back} title="Back">←</a>`}
+    ${back && html`<a class="back" href=${back} title="Back" onClick=${goBack}>←</a>`}
     <div class="page-title">
       <h1>${title}</h1>
       ${sub && html`<div class="page-sub">${sub}</div>`}

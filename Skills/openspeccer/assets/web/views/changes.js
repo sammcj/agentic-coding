@@ -91,12 +91,26 @@ export function ChangeList({ snap, query }) {
 // -- detail --
 
 const ART_SORTS = [
+  { id: "workflow", label: "Workflow" },
   { id: "modified", label: "Modified" },
   { id: "schema", label: "Schema order" },
   { id: "alpha", label: "A-Z" },
 ];
 
+// The order an OpenSpec change is written in. Other artifacts follow, by schema order then path.
+const WORKFLOW = ["proposal", "design", "specs", "tasks"];
+const stage = (a) => (a.kind === "specs" || a.kind === "tasks" ? a.kind : a.id);
+
 function sortArtifacts(arts, mode, order) {
+  if (mode === "workflow") {
+    const rank = (a) => {
+      const w = WORKFLOW.indexOf(stage(a));
+      if (w >= 0) return w;
+      const s = order ? order.indexOf(a.schema_artifact) : -1;
+      return WORKFLOW.length + (s < 0 ? (order?.length ?? 0) : s);
+    };
+    return [...arts].sort((a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path));
+  }
   if (mode === "alpha") return [...arts].sort((a, b) => a.title.localeCompare(b.title));
   if (mode === "schema" && order) {
     const rank = (a) => {
@@ -106,6 +120,15 @@ function sortArtifacts(arts, mode, order) {
     return [...arts].sort((a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path));
   }
   return arts; // the server sends newest first
+}
+
+// The tab a change opens on: the furthest workflow stage it has.
+function furthestStage(arts) {
+  for (const s of [...WORKFLOW].reverse()) {
+    const a = arts.find((x) => stage(x) === s);
+    if (a) return a;
+  }
+  return null;
 }
 
 function TaskList({ tasks }) {
@@ -193,7 +216,7 @@ const TAB_ICON = { tasks: "☑", specs: "§", data: "{}", markdown: "¶" };
 export function ChangeDetail({ slug, query, expand = false }) {
   const wt = query.get("wt") || "";
   const { data: c, error } = useApi(apiUrl("change", { slug, wt }));
-  const [sortMode, setSortMode] = useState(pref("artifact-sort", "modified"));
+  const [sortMode, setSortMode] = useState(pref("artifact-sort", "workflow"));
   const [filter, setFilter] = useState("");
   if (error) return html`<${ErrorBox} error=${error} />`;
   if (!c) return html`<${Loading} />`;
@@ -201,7 +224,8 @@ export function ChangeDetail({ slug, query, expand = false }) {
   let arts = sortArtifacts(c.artifacts, sortMode, order);
   const f = filter.trim().toLowerCase();
   if (f) arts = arts.filter((a) => a.title.toLowerCase().includes(f) || a.path.toLowerCase().includes(f));
-  const current = c.artifacts.find((a) => a.id === query.get("tab")) || arts[0] || c.artifacts[0];
+  const current =
+    c.artifacts.find((a) => a.id === query.get("tab")) || furthestStage(arts) || arts[0] || c.artifacts[0];
   const choose = (mode) => {
     setSortMode(mode);
     setPref("artifact-sort", mode);

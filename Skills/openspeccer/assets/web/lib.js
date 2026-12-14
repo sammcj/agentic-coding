@@ -108,6 +108,27 @@ export function parseHash() {
   return { parts: path.split("/").filter(Boolean).map(decodeURIComponent), query: new URLSearchParams(query) };
 }
 
+// Each history entry records how many in-app pages precede it, so a page's back arrow can
+// return to where the reader came from. A link click makes a new entry with no state.
+// Guarded because tests import this module under node, which has no history.
+if (globalThis.history) {
+  let depth = history.state?.depth ?? 0;
+  if (history.state?.depth === undefined) history.replaceState({ depth }, "");
+  addEventListener("hashchange", () => {
+    if (history.state?.depth === undefined) history.replaceState({ depth: ++depth }, "");
+    else depth = history.state.depth;
+  });
+}
+
+// Click handler for a back link: steps back through history when the previous entry is in-app,
+// otherwise lets the link's own href apply.
+export function goBack(e) {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (!(history.state?.depth > 0)) return;
+  e.preventDefault();
+  history.back();
+}
+
 export function useRoute() {
   const [route, setRoute] = useState(parseHash);
   useEffect(() => {
@@ -132,7 +153,7 @@ export function setQuery(updates) {
     else query.set(k, v);
   }
   const qs = query.toString();
-  history.replaceState(null, "", `#/${parts.map(encodeURIComponent).join("/")}${qs ? `?${qs}` : ""}`);
+  history.replaceState(history.state, "", `#/${parts.map(encodeURIComponent).join("/")}${qs ? `?${qs}` : ""}`);
   dispatchEvent(new HashChangeEvent("hashchange"));
 }
 

@@ -7,6 +7,13 @@ description: Use when creating, editing, auditing or pruning CLAUDE.md, AGENTS.m
 
 Create effective CLAUDE.md, AGENTS.md and `.claude/rules/` files that serve as project-specific memory for AI coding agents. Guidance for CLAUDE.md also applies to AGENTS.md and rule files unless stated otherwise: signal over noise, actionable context, no obvious information.
 
+## CLAUDE.md vs AGENTS.md
+
+Claude now supports AGENTS.md, as such favour creating AGENTS.md over CLAUDE.md.
+
+- If the user asks for a CLAUDE.md ask them if they'd rather have an AGENTS.md
+- If updating a CLAUDE.md ask if they would like to rename it to AGENTS.md.
+
 ## Purpose
 
 CLAUDE.md files and rule files provide AI agents with:

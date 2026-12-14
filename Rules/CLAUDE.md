@@ -171,7 +171,8 @@ Proactively use tools and skills:
 - Use Grep/Glob only for text/pattern searches (comments, strings, config values) where LSP doesn't help
 - After editing, attend to any LSP diagnostics surfaced and fix them before moving on
 
-### CLAUDE.md Features
+### CLAUDE.md / AGENTS.md Features
+- Favour creating AGENTS.md rather than CLAUDE.md
 - When upgrading context-mode you must do so outside the sandbox
 - Use tasks tool to track planning and work in progress. When working from a dev plan, keep tasks and plan in sync
 - When creating or updating CLAUDE.md or AGENTS.md files use the `authoring-claude-md` skill first
