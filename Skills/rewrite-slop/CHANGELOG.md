@@ -2,6 +2,10 @@
 
 <!-- AI agents: After completing changes to this project, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. No versioning is required. -->
 
+## 2026-12-15
+
+- From a comparison with `LeoStehlik/no-slop-ui`: `ui-slop.md` adds a check on what a cut would lose, a post-rewrite check of the running screen (phone and desktop widths, long labels, empty, filtered and error states, main action against test data), tells for stock dashboards, hover and page-load motion, and middle-dot metadata, and an exemption for metrics screens. Interface work returns findings or changes instead of text only, and a rewrite request with only a screenshot gets a review and a request for the code. The candidate `rg` pattern also matches plain CSS and JSX stripes, animations, and hover and page-load motion.
+
 ## 2026-12-08
 
 - From the "LLM UI Smells" gist: `ui-slop.md` adds the stock tasteful look (cream paper, editorial serif, terracotta or sage), badges for the normal state, cards inside cards, system and data-model leakage in copy, hints that repeat their button, and disabled buttons labelled with instructions. The candidate `rg` pattern matches the tasteful fonts and paper colour. Phase 4 asks whether any line repeats an instruction the writer was given.

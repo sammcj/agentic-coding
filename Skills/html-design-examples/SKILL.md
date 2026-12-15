@@ -5,7 +5,7 @@ description: Reference gallery of polished single-file HTML artifacts demonstrat
 
 # HTML Design Examples
 
-A library of self-contained `.html` files showing how a static HTML artifact can carry more signal than the same content as markdown. Use them as visual and structural references when building an HTML deliverable for a similar task.
+A library of self-contained `.html` files showing how a static HTML artifact can carry more signal than the same content as markdown. Use them as structural references when building an HTML deliverable for a similar task.
 
 ## Why HTML, not markdown
 
@@ -16,10 +16,11 @@ Prefer HTML for human-facing, ephemeral artifacts (specs, plans, reports, writeu
 ## How to use this skill
 
 1. Pick the example that most closely matches the user's intent (catalogue below).
-2. Read that file in full before writing your own. The reference's style, density, and structure are the point.
+2. Read that file in full before writing your own. Take its structure, density and interactions.
 3. Match the shared conventions (see "Conventions").
-4. Adapt to the user's real content. The examples use a fictional "Birchline" brand and fixture data - do not carry that across.
+4. Adapt to the user's real content. The examples use a fictional "Birchline" brand and fixture data - do not carry that across. Choose the look per "Visual direction".
 5. If the artifact is an editor or any interactive surface, end it with a "copy as JSON" or "copy as prompt" button so the user's work flows back into the agent loop.
+6. Work through "Before finishing".
 
 ## Resource catalogue
 
@@ -49,7 +50,8 @@ Files live in `resources/`. Open `resources/index.html` for the rendered gallery
 - For an animated diagram, see `21-scroll-walkthrough.html` (scroll-driven) or `22-looping-diagram.html` (always moving) under Research & Learning.
 
 ### Decks
-- `09-slide-deck.html` - arrow-key navigable slides as one HTML file, no build step.
+- For a slide deck, use the `bento-slides` skill instead.
+- `09-slide-deck.html` - arrow-key navigable slides as one HTML file, no build step. Use it only when the user asks for plain HTML slides.
 
 ### Research & Learning
 - `14-research-feature-explainer.html` - TL;DR, collapsible request-path steps, tabbed config snippets, FAQ.
@@ -70,18 +72,35 @@ Files live in `resources/`. Open `resources/index.html` for the rendered gallery
 
 - One `.html` file, opens directly in a browser. No build, no npm, no CDN scripts, no external stylesheets.
 - CSS custom properties at `:root` for the colour palette and font stacks.
-- Serif display headings paired with a sans-serif body is the recurring typographic pattern.
 - Any interactivity is vanilla JS in a single `<script>` tag.
-- Calm, editorial aesthetic: paper tones, restrained accent colour, generous whitespace (But not a narrow column of information. Use the available screen real estate wisely).
-- `21-scroll-walkthrough.html` and `22-looping-diagram.html` are the deliberate exceptions to the type, palette and stylesheet rules above: mono throughout, light and dark themes from one set of tokens, one Google Fonts link each with a `ui-monospace` fallback. Take their style whole rather than mixing it with the paper look.
+- Restrained accent colour and generous whitespace. Use the available screen width rather than a narrow column of information.
+- `21-scroll-walkthrough.html` and `22-looping-diagram.html` are the exceptions to the no-external-stylesheet rule, with one Google Fonts link each and a `ui-monospace` fallback. They are mono throughout, with light and dark themes from one set of tokens. If the user asks for their look, take it whole.
 - Interactive surfaces export their state - a "copy as JSON" or "copy as prompt" button is the closing affordance.
 
-## Aesthetic consistency
+## Visual direction
 
-When the user has an existing project with its own design language, generate or reference a single design-system HTML file (see `05-design-system.html` for the shape) and use it as the style anchor for subsequent artifacts. Defer to the project's own brand and tokens rather than copying the gallery's editorial palette wholesale.
+Borrow structure from the gallery, not its look. Take the look from the first of these that applies:
+
+1. The user's request, including the gallery look if they ask for it.
+2. The project's own brand and tokens. For a series of artifacts, generate or reference a single design-system HTML file (see `05-design-system.html` for the shape) and use it as the style anchor.
+3. The subject or audience. Pick one concrete cue from the brief or source material and build the type, colour and accent around it.
+
+Most examples share a cream, serif and clay look with small uppercase labels above headings. It has become a stock AI style, so a page that copies it looks generic.
+
+## Before finishing
+
+Open the page in a browser if one is available, then work through the checks that apply:
+
+- The main action works, and so does recovering from a mistake (undo, reset, invalid input).
+- The layout holds at phone and desktop widths, with long labels and empty states.
+- Keyboard focus is visible, and motion respects `prefers-reduced-motion`. Most examples lack a reduced-motion rule, so add one.
+- Every chart, number and badge answers a question the reader has. Cut the rest.
+- Before/after comparisons use the same data and starting state.
+- The look and visible copy avoid the tells in the `rewrite-slop` skill's `references/ui-slop.md`. Read that file for this check. A look the user or project asked for is exempt.
+
+Tell the user which checks you ran and what is untested.
 
 ## Gotchas
 
 - HTML diffs are noisy. If the artifact will live in a repo and be reviewed line-by-line over time, write markdown instead.
 - An editor without an export button is half a tool. Always finish interactive artifacts with a way to get the result back into text.
-- If the user wants an arrow-key slide deck specifically, the `html-slides` skill is purpose-built. If they want a configurable explorer with a copy-as-prompt button, the `playground` skill is purpose-built. This skill is for the broader case of any single-file HTML deliverable.
