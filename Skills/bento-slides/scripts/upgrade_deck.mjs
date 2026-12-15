@@ -43,7 +43,12 @@ const encrypted = ENCRYPTED_DOC.test(doc[2]);
 const generator = html.match(/<meta name="generator" content="([^"]*)"/)?.[1];
 const isSlides = generator ? generator === "bento-slides" : encrypted || /"format"\s*:\s*"bento\/slides"/.test(doc[2]);
 if (!isSlides) fail(`${deck} is not a Bento slides file (generator: ${generator ?? "none"}); left unchanged.`);
-const current = runtimeVersion(html);
+let current;
+try {
+  current = runtimeVersion(html);
+} catch (e) {
+  fail(e.message);
+}
 
 const release = await latestRelease().catch((e) => fail(`Could not read the release manifest (a sandbox blocking bento.page? run outside it): ${e.message}`));
 if (current && compareVersions(current, release.version) >= 0) {

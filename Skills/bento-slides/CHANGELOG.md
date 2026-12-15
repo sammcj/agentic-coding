@@ -2,6 +2,13 @@
 
 <!-- AI agents: After completing changes to this skill, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. Log only changes a reader would care about - new capability, changed or broken behaviour, removals, real fixes. Skip cosmetic and housekeeping edits (wording, formatting, typos, file moves); git history covers those. One line per change, aim under 15 words - say what changed, not how it was implemented. Write more only when the reasoning cannot be recovered from the source or git history. No versioning is required. When refreshing references/agents-<version>.md, log the Bento version and the date it was read. -->
 
+## 2026-12-15
+
+- Scripts read LZMA-packed (`lzma-b91`) runtimes and fail loudly on an unknown packing
+- Upgrades: render before and after, then compare pages to find what the version changed
+- `render_check.mjs` hides editor toasts that newer runtimes draw over captures
+- Refreshed `references/agents-1.3.2.md` (Bento 1.3.2, read 2026-12-15); `read()` and the `assets` line noted in `format-reference.md`
+
 ## 2026-11-06
 
 - Themed decks start from the latest release shell instead of the theme's pinned one

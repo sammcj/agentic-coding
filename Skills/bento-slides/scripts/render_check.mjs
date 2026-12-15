@@ -400,6 +400,8 @@ if (writePath) {
 // Present mode and screenshots
 if (shots) {
   mkdirSync(outDir, { recursive: true });
+  // From 1.3 the editor shows a "can't rewrite files in place" notice and an "Up to date" toast over the first slides; both are chrome, not deck content.
+  await evaluate(`(() => { const s = document.createElement("style"); s.textContent = ".ed-recover, .ed-toast { display: none !important }"; document.head.appendChild(s); return true; })()`);
   // The keyboard shortcut for present mode does not fire through CDP; click the Slideshow button instead.
   const findButton = `(() => {
     const el = [...document.querySelectorAll("button, [role=button]")].find(b => /slideshow|present/i.test(b.textContent + " " + (b.getAttribute("title") || "") + " " + (b.getAttribute("aria-label") || "")));

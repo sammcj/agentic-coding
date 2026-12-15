@@ -1,6 +1,6 @@
 # Bento slides format reference
 
-Fields and runtime rules `agents-1.2.12.md` lacks (its upstream text stops at 1.0.18) or gets wrong. Authoritative key list: https://bento.page/schema/slides.json (`window.bento.schema()` in the app).
+Fields and runtime rules `agents-1.3.2.md` lacks (its upstream text stops at 1.0.18) or gets wrong. Authoritative key list: https://bento.page/schema/slides.json (`window.bento.schema()` in the app).
 
 Contents: Compact form | Elements and fields | Slide, present, theme | Date and time patterns | Chart rules | window.bento signatures. Text html rules: SKILL.md gotchas. Animation: `motion.md`.
 
@@ -41,7 +41,7 @@ Contents: Compact form | Elements and fields | Slide, present, theme | Date and 
 
 ## Date and time patterns
 
-`{{date:PATTERN}}` and `{{time:PATTERN}}` pin the shape (field list in `agents-1.2.12.md` "Dynamic fields"): tokens YYYY YY MMMM MMM MM M DD D HH H hh h mm ss A a; bracket literal words `[at]`. Examples `{{date:D MMMM YYYY}}`, `{{time:h:mm a}}`.
+`{{date:PATTERN}}` and `{{time:PATTERN}}` pin the shape (field list in `agents-1.3.2.md` "Dynamic fields"): tokens YYYY YY MMMM MMM MM M DD D HH H hh h mm ss A a; bracket literal words `[at]`. Examples `{{date:D MMMM YYYY}}`, `{{time:h:mm a}}`.
 
 ## Chart rules
 
@@ -55,6 +55,8 @@ Contents: Compact form | Elements and fields | Slide, present, theme | Date and 
 
 - `loadDoc(json)` -> `false` | `{ok, compact, dropped:[{path,reason}], expanded, fitted, laidOut, findings, refit, stacks}`.
 - `compact()` -> compact JSON string. `schema()` -> JSON Schema 2020-12.
+- `read()` -> the document with the `collab` sharing keys left out; `doc` and `serialize()` carry them.
+- Decks saved by 1.3+ write the top-level `assets` map (picture data, referenced as `asset:<key>`) last, on its own line. Stop reading the block at the line starting `"assets":`, or load the JSON and drop the key, and put it back unchanged on write.
 - `validate(doc?, {measure?, margin?})` -> `{ok, measured, counts:{error,warning,info}, findings:[{code, severity, message, slide?, element?, path?}]}`. Margin check (`past-margin`, info severity) is 96px x 0.9 on text/table only; elements under 3% of canvas area exempt.
 - `measure(idOrSpec, {doc?})` with spec `{html, w, h?, fontSize?, fontFamily?, fontWeight?, lineHeight?, letterSpacing?}` -> `{height, width, lines, fits?, overflow?}`. Without `fontFamily` it measures in the editor stack, so always pass the deck's font. `letterSpacing` is accepted and ignored in 1.2.3: budget one `letterSpacing` per character on the longest line.
 - `serialize()` returns the full file but stamps the session's freshly minted collab keys into it; write with `render_check.mjs --write` instead.

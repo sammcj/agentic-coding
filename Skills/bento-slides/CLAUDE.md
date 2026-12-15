@@ -5,6 +5,8 @@ Bento source, when cloned, lives at `~/git/bento`; `slides/src/model.ts` is the 
 ## Conventions
 
 - `references/agents-<version>.md` is a pruned copy of bento.page/agents.md. On refresh: curl the URL, re-apply the cuts listed in its header, rename to the new Bento version, log the read date in CHANGELOG.md.
+- To see what changed upstream, `git -C ~/git/bento fetch --tags`, then diff `git -C ~/git/bento show v<previous>:docs/agents.md` (it prints `__APP_VERSION__` where the guide prints the version) against the download. New text in a cut section may still belong in `format-reference.md`.
+- `scripts/bento_file.mjs` decodes the runtime blocks (`type="bento/<packing>"`) and throws on a packing it does not know. When a release changes it, port the decoder from the deck's plain loader `<script>`, then check the output with `node --check` and the `__bentoRuntime` version marker.
 - `references/format-reference.md` holds what agents.md lacks or gets wrong; correct it there rather than editing the vendored copy beyond `[version]`-tagged fixes.
 - Each rule lives in one file. SKILL.md "Critical gotchas" holds the rules that bite most; everything else goes in a reference, and other files point to it.
 - A rule a script can check belongs in `scripts/render_check.mjs` as a warning, not in the SKILL.md self-audit.

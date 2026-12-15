@@ -1,6 +1,6 @@
 # bento/slides agent guide (vendored)
 
-Pruned copy of https://bento.page/agents.md, guide version 1.2.12, read 2026-11-06 (body unchanged upstream since 1.2.3). Cut because the skill replaces them: intro, "Make a GREAT deck", measure/validate and Gotchas (SKILL.md, `format-reference.md`), the vertical title band (SKILL.md "Density rules"), morph/entrance/ken-burns/loop/count-up rules (`motion.md`). Stale lines corrected against the 1.2.3 source are marked `[1.2.3]`.
+Pruned copy of https://bento.page/agents.md, guide version 1.3.2, read 2026-12-15 (kept sections unchanged upstream since 1.2.3 apart from the newer shape fields). Cut because the skill replaces them: intro, "Make a GREAT deck", measure/validate and Gotchas (SKILL.md, `format-reference.md`), the vertical title band (SKILL.md "Density rules"), morph/entrance/ken-burns/loop/count-up rules (`motion.md`). Stale lines corrected against the 1.2.3 source are marked `[1.2.3]`.
 
 ## Minimal valid document
 
@@ -34,7 +34,11 @@ The full form the on-disk block holds; `size` and `theme` are required there. Au
   `lineHeight`, optional `letterSpacing`.
 - **shape**: `shape` = `rect|ellipse|triangle|arrow|line|path`, `fill`, `stroke`,
   `strokeWidth`, `radius` (rect corner). Optional `fillGradient`
-  `{angle, stops:[{at:0..1, color}]}` (CSS-convention angle). Lines take
+  `{angle, stops:[{at:0..1, color}]}` (CSS-convention angle).
+  Optional, newer: `fillGradient.kind:"radial"` (+`cx`,`cy`,`r`),
+  `strokeAlign` (`inside|center|outside`), `strokeDashes:[dash,gap]`, rect
+  `radii:[tl,tr,br,bl]`, `flipX`/`flipY`, `hidden`, `alt`. A frame is a `rect`
+  with `layout`, and its children carry `parentId` (see format.md). Lines take
   their color from `fill` and draw horizontally across the box (rotate for
   vertical); `strokeStyle: solid|dashed|dotted`; tips `lineStart`/`lineEnd`
   (11 kinds, `format-reference.md` `[1.2.3]`). A `path` is a free vector: `d` (SVG path data) +

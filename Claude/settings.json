@@ -858,6 +858,7 @@
         "*.hf.co",
         "*.googlevideo.com",
         "*.claude.com",
+        "*.bento.page",
         "ghcr.io",
         "google.com.au",
         "google.com",
@@ -990,7 +991,7 @@
   "maxEffortLevel": "xhigh",
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "high",
+      "effortLevel": "xhigh",
       "autoCompactWindow": "auto"
     },
     "claude-fable-5-2": {

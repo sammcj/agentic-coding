@@ -7,7 +7,7 @@ import { inflateBlocks } from "./bento_file.mjs";
 
 const HELP = `Usage: node inflate_runtime.mjs <deck.bento.html> [--out <dir>]
 
-Inflates every "bento/deflate-b64" or "bento/deflate-b86" script block and writes one file per block
+Decodes every "bento/deflate-b64", "bento/deflate-b86" or "bento/lzma-b91" script block and writes one file per block
 (<id>.js or <id>.css) so the runtime can be searched when agents.md does not answer a question.
 Default --out: $TMPDIR/bento-runtime/<deck-name>`;
 
@@ -30,8 +30,13 @@ function fail(msg) {
   process.exit(1);
 }
 
-const blocks = inflateBlocks(readFileSync(deck, "utf8"));
-if (blocks.length === 0) fail("No bento/deflate-b64 or bento/deflate-b86 script blocks found; is this a .bento.html file?");
+let blocks;
+try {
+  blocks = inflateBlocks(readFileSync(deck, "utf8"));
+} catch (e) {
+  fail(e.message);
+}
+if (blocks.length === 0) fail("No bento/deflate-b64, bento/deflate-b86 or bento/lzma-b91 script blocks found; is this a .bento.html file?");
 mkdirSync(outDir, { recursive: true });
 for (const { id, encoding, text } of blocks) {
   const file = join(outDir, `${id}.${/css/i.test(id) ? "css" : "js"}`);

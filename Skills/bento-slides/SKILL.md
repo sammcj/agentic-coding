@@ -20,7 +20,7 @@ A Bento deck is one self-contained `.bento.html` file: a compressed app runtime 
 - **Ask the user to close the deck in their browser.** A save from the open tab overwrites your edit. Autosave keeps a recovery snapshot in IndexedDB keyed by `docId`, so a stale tab offers to "restore" the old version on the next open; tell the user to pick Discard.
 - If the `#bento-doc` block contains `"format":"bento/enc"`, the deck is password-encrypted. Stop and tell the user; plain JSON written over it destroys the ciphertext. `upgrade_deck.mjs` is the one script that works on it, and it leaves the ciphertext intact.
 - **Check the runtime:** `node scripts/upgrade_deck.mjs <deck> --check`.
-  - Exit 2: the deck is behind. Tell the user and offer the upgrade. On yes, run it without `--check`, then `render_check.mjs` (unless encrypted), because rendering can change between versions.
+  - Exit 2: the deck is behind. Tell the user and offer the upgrade. On yes (unless encrypted), run `render_check.mjs --out <before>`, then the upgrade, then `render_check.mjs --out <after>`, and compare each page: `magick compare -metric AE -fuzz 2% <before>/slide-NN.png <after>/slide-NN.png null:`. A non-zero count marks a page the new version renders differently. Editor chrome in a capture (a toast, a notice) is a `render_check.mjs` bug to fix there, not a deck change.
   - Exit 1 on the manifest: re-run outside the sandbox.
 - **Leave `collab` as found.** Keys mint at creation and every save writes them, so nearly every saved deck carries `ownerPriv`: anyone with the file can join its live session.
   - Deleting `collab` severs the owner from their own room while sent copies keep the old one.
@@ -52,7 +52,7 @@ When the user asks for a themed deck or names a theme from [bento-themes](https:
 
 Create a task per step below, each with its completion criterion, then work them to completion.
 
-1. **Read the references.** `references/agents-1.2.12.md` (element shapes, chart/state/hidden-slide rules, column arithmetic) and `references/format-reference.md` (compact form, fields since 1.0.18, runtime rules). Every key, generated from the runtime: https://bento.page/schema/slides.json.
+1. **Read the references.** `references/agents-1.3.2.md` (element shapes, chart/state/hidden-slide rules, column arithmetic) and `references/format-reference.md` (compact form, fields since 1.0.18, runtime rules). Every key, generated from the runtime: https://bento.page/schema/slides.json.
 2. **Find the document** (existing deck). Parse the `#bento-doc` JSON. Note `doc.size`, `doc.theme`, element `id`s, `docId`, and whether `template` or `readonly` is set. Keep `docId` unchanged.
 3. **Classify the source material.** For each piece: a stat, a table, a process, a definition to expand, a photo, code?
 4. **Map each piece to a feature.** This step makes it a Bento deck:
