@@ -36,9 +36,10 @@ IMPORTANT: Avoid signal dilution, context collapse, quality degradation and degr
 
 Length follows what the source carries, never the template.
 
-- Include a section only when it adds claims the reader has not already seen. Drop Structured Breakdown, Insights & Commentary or Additional Resources when they would restate Key Insights or hold nothing.
+- Include a section only when it adds claims the reader has not already seen. Drop Insights & Commentary or Additional Resources when they would restate Key Insights or hold nothing.
+- Keep claims that would change what the reader does or thinks. Leave out side topics, background and minor examples, even when the source spends time on them.
 - Short source (under roughly 1,500 words or 10 minutes of video): write One-Minute Read, Summary, Key Insights and Actionable Takeaways only, plus Notable Quotes when the source has them.
-- Finish early rather than pad. When a section runs long, merge related claims and state them more generally.
+- Finish early rather than pad. Section caps are maximums, so write fewer items when fewer matter. When a section is over its cap, cut the claims that matter least. Merge claims only when they make the same point, so each bullet still holds one idea.
 - The user's instructions on length or focus override these defaults.
 
 #### Adapt structure to the source shape
@@ -52,6 +53,7 @@ Perform analysis on the content, extracting:
 
 #### 1. Key Insights
 
+- Up to 5 insights, each with up to 2 sub-points
 - Identify the main ideas, core concepts, and central arguments
 - Extract fundamental learnings and important revelations
 - Highlight expert advice, best practices, or recommendations
@@ -64,44 +66,35 @@ Perform analysis on the content, extracting:
 - Include context for each quote when relevant
 - Focus on quotes that encapsulate key ideas or provide unique perspectives
 - If the content itself quotes other sources, ensure those quotes are also captured
-- If you are adding quotes do not add more than 3-5 quotes unless requested by the user
 - Preserve the original wording exactly, except correct American spellings to Australian English
 
-#### 3. Structured Summary
+#### 3. Actionable Takeaways
 
-- Create hierarchical organisation of content
-- Break down into logical sections or themes
-- Provide clear section headings that reflect content structure
-- Include high-level overview followed by detailed breakdowns
-- Note any important examples, case studies, or demonstrations
-- YouTube sources: link each section heading to its moment in the video (see Timestamps below)
-
-#### 4. Actionable Takeaways
-
+- Up to 5 actions
 - List specific, concrete actions the audience can implement with examples (if applicable)
 - Do not add your own advice, input or recommendations outside of what is in the content unless the user has asked you to do so
 - Frame as clear, executable steps
 - Prioritise practical advice over theoretical concepts
-- Include any tools, resources, or techniques mentioned
-- Distinguish between immediate actions and longer-term strategies
+- Name the tool or technique an action depends on
 
-#### 5. Your Own Insights On The Content
+#### 4. Your Own Insights On The Content
 
 Do this in a separate step, only after you've added the content from the source.
 
+- Up to 2 points
 - Provide your own analysis, insights, or reflections on the content
 - Identify any gaps, contradictions, or areas for further exploration (if applicable, keep this concise)
 - Note any implications for the field, industry, or audience
 
-#### 6. One-Minute Read
+#### 5. One-Minute Read
 
 Compress the analysis into a section the reader finishes in a minute.
 
-- Open with a 1-2 sentence plain-language explanation of the core concept, then 4-8 bullets, scaled to how much the source carries rather than to a fixed count
+- Open with a 1-2 sentence plain-language explanation of the core concept, then up to 5 bullets, scaled to how much the source carries
 - Budget 200 words or fewer for the whole section including the opener, roughly a minute at technical reading speed
 - Each bullet states the claim and why it matters, and holds up on its own for a reader who never scrolls further. State the claim here rather than pointing ahead to where it is explained
-- Every top-level entry in Key Insights maps to one of these bullets. Merge related insights into a single bullet where they share a through-line, so every claim survives the compression
-- When the source carries more than the budget holds, the budget wins: merge further and raise the altitude of each claim rather than dropping a topic or running long
+- Every top-level entry in Key Insights maps to one of these bullets. Merge related insights into a single bullet where they share a through-line
+- When Key Insights hold more than the budget allows, the budget wins: merge further and state each claim more generally
 
 ### Step 3: Write Analysis to Markdown File
 
@@ -113,7 +106,7 @@ Determine the output directory:
 
 **File name:** `<source-title> - analysis.md`
 
-If a slide deck sub-agent was dispatched in Step 1, wait for its result. When it saved a deck, read it and use it to fill gaps the transcript left: figures, chart data, names, references and URLs the speaker showed but didn't say. List the deck link in Additional Resources.
+If a slide deck sub-agent was dispatched in Step 1, wait for its result. When it saved a deck, read it and use it only to confirm or correct the names, figures and URLs behind claims the speaker made. Leave out topics, examples and tools that appear only on the slides. List the deck link in Additional Resources.
 
 Before writing the frontmatter, list the existing canonical tags so the new entry can reuse them rather than inventing duplicates:
 
@@ -158,7 +151,6 @@ thumbnail: "thumbnail.jpg"                     # Auto-set if downloaded; "false"
 - [Claim 1, and why it matters]
 - [Claim 2, and why it matters]
 - [Claim 3, and why it matters]
-- etc..
 
 ## Summary
 
@@ -172,19 +164,8 @@ thumbnail: "thumbnail.jpg"                     # Auto-set if downloaded; "false"
   - [Supporting detail]
 - [Insight 3]
   - [Supporting detail]
-- etc..
 
 ---
-
-## Structured Breakdown
-
-### [Section 1 Title]
-
-[Content summary]
-
-### [Section 2 Title]
-
-[Content summary]
 
 ## Actionable Takeaways
 
@@ -215,11 +196,10 @@ Context: [Brief context if needed]
 _Wisdom Extraction: [Current date in YYYY-MM-DD]_
 ```
 
-Keep the section roles distinct so the reader's minute buys four different things:
+Keep the section roles distinct so each gives the reader something different:
 - One-Minute Read: the compressed claims, standing alone
 - Summary: what kind of source this is, its scope and the author's aim
-- Key Insights: the full set of claims, each with the mechanism or evidence behind it
-- Structured Breakdown: the walk-through, section by section
+- Key Insights: the claims that matter most, each with the mechanism or evidence behind it
 
 **Date fields:**
 - `content_date` and **Content Date** are optional, only include them if you can determine when the content was originally published from the source material.
@@ -238,10 +218,11 @@ Create tasks to track the following (mechanical checks first, then content quali
 - [ ] No em-dashes, double-dashes, smart quotes, or non-standard typography
 - [ ] Proper markdown formatting
 - [ ] One-Minute Read is within 200 words and every top-level Key Insight maps to one of its bullets (merged bullets are fine)
+- [ ] Key Insights, Actionable Takeaways and Insights & Commentary are within their Step 2 caps
 - [ ] YouTube: every timestamp link matches a marker in the transcript and is no later than `DURATION`
 - [ ] No section restates another; for sources over roughly 1,500 words the analysis is shorter than the source
 - [ ] Accuracy & faithfulness to the original content
-- [ ] Completeness
+- [ ] Selection: each insight and takeaway would change what the reader does or thinks, and nothing left out matters more than something kept
 - [ ] Concise, clear content with no fluff or marketing speak that maintains a high signal-to-noise ratio with no filler content
 - [ ] Logical organisation & structure
 
@@ -303,7 +284,7 @@ When user requests focused analysis on specific topics:
 
 Subtitle transcripts open each paragraph with a `[m:ss]` or `[h:mm:ss]` marker, and the transcript command prints the video `DURATION`. Transcribed audio has no markers, so skip this section for it.
 
-- Link Structured Breakdown headings, and Key Insights where a claim sits at one moment, as `[12:34](https://www.youtube.com/watch?v=<id>&t=754s)` (the `t` value is whole seconds)
+- Link Key Insights where a claim sits at one moment, as `[12:34](https://www.youtube.com/watch?v=<id>&t=754s)` (the `t` value is whole seconds)
 - Use only markers that appear in the transcript. A moment between two markers takes the earlier one
 - Leave timestamps out of the One-Minute Read and Summary
 

@@ -448,6 +448,8 @@
       "Edit(./**/*.bak)",
       "Edit(~/.claude/commands/**)",
       "Edit(~/.claude/hooks/**)",
+      "Edit(~/.claude/CLAUDE.md)",
+      "Edit(~/.claude/settings.json)",
       "Read(*.claude.json)",
       "Read(*.claude.local.json)",
       "Read(**/.env)",
