@@ -12,7 +12,7 @@ Checked on 2026-12-16 against `acemusic` 0.2.2, its source, audio.cpp's `main` b
 - [Description](#description)
 - [Lyrics and section tags](#lyrics-and-section-tags)
 - [Avoiding a pop sound](#avoiding-a-pop-sound)
-- [Making it distinctive](#making-it-distinctive), including metre, percussion and harsh vocals
+- [Making it distinctive](#making-it-distinctive), including metre, percussion, harsh vocals and hip-hop
 - [Length](#length)
 - [Instrumentals](#instrumentals)
 - [Language](#language)
@@ -145,7 +145,7 @@ Do this by default, unless the request is for pop. There is no negative prompt, 
 
 ## Making it distinctive
 
-By default, aim for detailed, unusual music instead of the most typical version of the genre. Keep it plain where plain is the point: a lullaby, a jingle, punk, a track to dance to, or when the user asks for something simple. This section comes from judgement and the official examples, and only the [worked example](#worked-example) and the [black metal test](#harsh-vocals-and-extreme-metal) have been listened to.
+By default, aim for detailed, unusual music instead of the most typical version of the genre. Keep it plain where plain is the point: a lullaby, a jingle, punk, a track to dance to, or when the user asks for something simple. Most of this section is judgement, but three songs written this way have come out well in listening tests: the [worked example](#worked-example), [black metal](#harsh-vocals-and-extreme-metal) and [underground hip-hop](#underground-hip-hop). All three use the description as the plan's caption, have no chorus and give each section its own tag.
 
 1. **Start from one unusual idea and build on it.** It can be two styles that rarely meet, an instrument from outside the genre, an odd metre or an unexpected subject. One or two strong ideas do more than a list of adjectives.
 2. **Name what makes it complex.** "Complex" and "unique" describe nothing the model can play. Say "interlocking guitar lines", "unexpected chord changes", "call and response between oud and bass clarinet", "polyrhythmic drums" or "tempo shift".
@@ -192,6 +192,21 @@ The tested description, also used as the plan's caption, with `bpm: 180`, `keysc
 
 ```text
 Raw second-wave black metal, 180 BPM in 6/8. Harsh, high-pitched male vocals, shrieked and screamed from the first line to the last, torn, rasping and soaked in cavernous reverb. Fast tremolo-picked guitars with thin, icy distortion play dissonant minor melodies over relentless blast beats and double kick, with bass rumbling underneath. One slow, droning middle passage with rolling toms. Cold, hateful and desolate. Lo-fi cassette recording, treble-heavy, with tape hiss and room noise.
+```
+
+### Underground hip-hop
+
+Grimy early-1990s boom-bap with rapped verses works well. One listening test rated the whole song very good, but its three male rappers all came out as one voice. The official rap examples are mostly pop rap, trap and gospel.
+
+- Put `Male Rap` or `Female Rap` in every vocal tag, as the official examples do, with the voice before it and the flow or beat after it: `[Verse 1 - Gruff Baritone Male Rap, Dusty Boom-Bap Drums, Detuned Piano Loop]`, `[Verse 2 - Wild High Nasal Male Rap, Off-Beat Flow, Loop Drops Out and Returns]`.
+- **Write for one rapper.** Describing each man's voice differently in the description and the tags did not give separate people. If the song needs two voices, use a man and a woman, as 25 of the 160 official vocal examples do. That is untested for two rappers.
+- Write one line per bar, about 9-13 syllables at 90 BPM, and put ad-libs in parentheses: `Smoke on the east side (look up!), wind on the turn`.
+- Use scratches, film dialogue and bare-drum breaks between verses instead of a hook.
+
+The tested description is below. For a new song, replace its three-rapper sentence with a single voice. It was also used as the plan's caption, with `bpm: 90`, `keyscale: D minor`, `timesignature: 4` and `duration: 165`:
+
+```text
+Grimy underground East Coast hip-hop, early 1990s basement sound, 90 BPM in 4/4. Three male rappers with clearly different voices: a gruff baritone, a wild high nasal voice and a calm deadpan storyteller, all rapped close and dry. Swung boom-bap drums cut from dusty breakbeats, hard cracking snare, detuned piano loop, eerie chopped soul strings, rumbling bass, record scratches and old martial-arts film atmosphere. Sparse, menacing and raw, with the loop dropping out under the voices. Gritty sampler texture, vinyl crackle, narrow murky mix.
 ```
 
 ## Length
