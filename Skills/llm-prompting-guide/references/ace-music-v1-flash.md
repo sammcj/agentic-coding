@@ -12,7 +12,7 @@ Checked on 2026-12-16 against `acemusic` 0.2.2, its source, audio.cpp's `main` b
 - [Description](#description)
 - [Lyrics and section tags](#lyrics-and-section-tags)
 - [Avoiding a pop sound](#avoiding-a-pop-sound)
-- [Making it distinctive](#making-it-distinctive), including metre and percussion
+- [Making it distinctive](#making-it-distinctive), including metre, percussion and harsh vocals
 - [Length](#length)
 - [Instrumentals](#instrumentals)
 - [Language](#language)
@@ -145,7 +145,7 @@ Do this by default, unless the request is for pop. There is no negative prompt, 
 
 ## Making it distinctive
 
-By default, aim for detailed, unusual music instead of the most typical version of the genre. Keep it plain where plain is the point: a lullaby, a jingle, punk, a track to dance to, or when the user asks for something simple. This section comes from judgement and the official examples, and only the [worked example](#worked-example) has been listened to.
+By default, aim for detailed, unusual music instead of the most typical version of the genre. Keep it plain where plain is the point: a lullaby, a jingle, punk, a track to dance to, or when the user asks for something simple. This section comes from judgement and the official examples, and only the [worked example](#worked-example) and the [black metal test](#harsh-vocals-and-extreme-metal) have been listened to.
 
 1. **Start from one unusual idea and build on it.** It can be two styles that rarely meet, an instrument from outside the genre, an odd metre or an unexpected subject. One or two strong ideas do more than a list of adjectives.
 2. **Name what makes it complex.** "Complex" and "unique" describe nothing the model can play. Say "interlocking guitar lines", "unexpected chord changes", "call and response between oud and bass clarinet", "polyrhythmic drums" or "tempo shift".
@@ -179,6 +179,20 @@ Odd metres and intricate drums suit progressive rock and metal, math rock, jazz 
 - If the metre drifts, try [a score](#scores-and-covers). Its `M:` line sets the metre (`M:7/8`), and the notes in each bar have to add up to it.
 - For percussion, name the parts of the kit, the technique and what changes between sections: "syncopated ghost notes, snappy rim clicks", `[Verse 1 - Ghost-Note Snare, Ride Bell]`, `[Percussion Break - Congas, Timbales]`.
 - Describe the feel of the drums rather than a beat-by-beat pattern. Exact patterns are _reported_ as ignored.
+
+### Harsh vocals and extreme metal
+
+Black metal with screamed vocals works, in both style and voice. That comes from one listening test. None of the 200 official examples is black metal, so a style missing from them is still worth trying.
+
+- Ask for the voice in the description and again in every vocal tag. The test used all of these in one song, and they were not compared: `Shrieked Black Metal Vocals`, `High-Pitched Screamed Male Vocal`, `Distant Tortured Screams`, `Harsh Rasping Growl`.
+- For a single scream, official example 015 uses its own section, `[Scream - Raw Male Scream, Distorted Guitars]`, with `Aaaaaaah!` as the line under it.
+- Keep the lyrics short and leave long instrumental sections between verses. The test had 21 sung lines in 185 seconds, with no chorus.
+
+The tested description, also used as the plan's caption, with `bpm: 180`, `keyscale: E minor` and `timesignature: 6`:
+
+```text
+Raw second-wave black metal, 180 BPM in 6/8. Harsh, high-pitched male vocals, shrieked and screamed from the first line to the last, torn, rasping and soaked in cavernous reverb. Fast tremolo-picked guitars with thin, icy distortion play dissonant minor melodies over relentless blast beats and double kick, with bass rumbling underneath. One slow, droning middle passage with rolling toms. Cold, hateful and desolate. Lo-fi cassette recording, treble-heavy, with tape hiss and room noise.
+```
 
 ## Length
 
