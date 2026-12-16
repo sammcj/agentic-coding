@@ -88,7 +88,7 @@ uv run "<skill directory>/scripts/check_ace_music_prompt.py" --description-file 
 Say what a listener would hear, in rough order of effect:
 
 1. Genre and style, as specific as possible: "honky tonk", "synthwave", "bossa nova". Blends work.
-2. Voice: gender, register, manner, backing vocals.
+2. Voice: gender, register, manner, backing vocals. For two lead voices use a man and a woman, because several men [came out as one voice](#underground-hip-hop).
 3. The instruments that matter, named plainly. Uncommon ones work ("oud", "guzheng").
 4. Mood and energy, including how it changes ("builds to a full final chorus").
 5. Production: "lo-fi", "wide, spacious mix", "vinyl crackle".
@@ -196,17 +196,17 @@ Raw second-wave black metal, 180 BPM in 6/8. Harsh, high-pitched male vocals, sh
 
 ### Underground hip-hop
 
-Grimy early-1990s boom-bap with rapped verses works well. One listening test rated the whole song very good, but its three male rappers all came out as one voice. The official rap examples are mostly pop rap, trap and gospel.
+Grimy early-1990s boom-bap with rapped verses works well, with one rapper or with a man and a woman. That comes from two listening tests of the same song. The official rap examples are mostly pop rap, trap and gospel.
 
-- Put `Male Rap` or `Female Rap` in every vocal tag, as the official examples do, with the voice before it and the flow or beat after it: `[Verse 1 - Gruff Baritone Male Rap, Dusty Boom-Bap Drums, Detuned Piano Loop]`, `[Verse 2 - Wild High Nasal Male Rap, Off-Beat Flow, Loop Drops Out and Returns]`.
-- **Write for one rapper.** Describing each man's voice differently in the description and the tags did not give separate people. If the song needs two voices, use a man and a woman, as 25 of the 160 official vocal examples do. That is untested for two rappers.
+- Put `Male Rap` or `Female Rap` in every vocal tag, as the official examples do, with the voice before it and the flow or beat after it: `[Verse 1 - Gruff Deep Male Rap, Dusty Boom-Bap Drums, Detuned Piano Loop]`, `[Verse 2 - Raspy High-Pitched Female Rap, Off-Beat Flow, Loop Drops Out and Returns]`, `[Verse 4 - Male and Female Rap Trading Lines, Shouted Female Ad-libs, Drums and Bass Only]`.
+- **For two voices, use a man and a woman.** That gave separate rappers. Three men, each described differently in the description and the tags, came out as one voice. Say who takes which part in the description as well: "taking separate verses and then trading lines".
 - Write one line per bar, about 9-13 syllables at 90 BPM, and put ad-libs in parentheses: `Smoke on the east side (look up!), wind on the turn`.
 - Use scratches, film dialogue and bare-drum breaks between verses instead of a hook.
 
-The tested description is below. For a new song, replace its three-rapper sentence with a single voice. It was also used as the plan's caption, with `bpm: 90`, `keyscale: D minor`, `timesignature: 4` and `duration: 165`:
+The tested duo description, also used as the plan's caption, with `bpm: 90`, `keyscale: D minor`, `timesignature: 4` and `duration: 165`. For one rapper, replace its duo sentence with a single voice:
 
 ```text
-Grimy underground East Coast hip-hop, early 1990s basement sound, 90 BPM in 4/4. Three male rappers with clearly different voices: a gruff baritone, a wild high nasal voice and a calm deadpan storyteller, all rapped close and dry. Swung boom-bap drums cut from dusty breakbeats, hard cracking snare, detuned piano loop, eerie chopped soul strings, rumbling bass, record scratches and old martial-arts film atmosphere. Sparse, menacing and raw, with the loop dropping out under the voices. Gritty sampler texture, vinyl crackle, narrow murky mix.
+Grimy underground East Coast hip-hop, early 1990s basement sound, 90 BPM in 4/4. Male and female rap duo: a gruff, deep baritone man and a raspy, high-pitched woman with a wild, off-beat flow, taking separate verses and then trading lines, close and dry. Swung boom-bap drums cut from dusty breakbeats, hard cracking snare, detuned piano loop, eerie chopped soul strings, rumbling bass, record scratches and old martial-arts film atmosphere. Sparse, menacing and raw, with the loop dropping out under the voices. Gritty sampler texture, vinyl crackle, narrow murky mix.
 ```
 
 ## Length
