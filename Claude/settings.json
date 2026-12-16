@@ -601,6 +601,10 @@
             "type": "command",
             "command": "~/.claude/hooks/allow-skills-edit.sh",
             "timeout": 2000
+          },
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/ask-downloads-write.sh"
           }
         ]
       },
@@ -779,7 +783,7 @@
     "deploy-on-aws@agent-plugins-for-aws": false,
     "nono@nolabs-ai": true,
     "floorplan@floorplan": true,
-    "easel@easel": true
+    "easel@easel": false
   },
   "extraKnownMarketplaces": {
     "anthropic-agent-skills": {
@@ -992,6 +996,7 @@
         "~/Library/Mobile Documents/com~apple~CloudDocs/Documents/Wisdom",
         "~/.claude/skills/openspeccer/.ruff_cache",
         "~/.claude/skills/release-debrief/resources/outputs",
+        "/private/var/folders/b9/zjbjw7ys24l21dplq58cxc4c0000gn/T",
         "~/.cache"
       ],
       "denyWrite": [
@@ -1130,6 +1135,7 @@
       "Do manually wrap text mid sentence in Markdown files, issues or PR descriptions",
       "Do not reply to github issues, PRs or comments unless explicitly requested by the user",
       "Do not send telemetry or debug data to external services or servers",
+      "Do not create, change, move or delete files in ~/Downloads from shell commands unless the user asked for it. ~/Downloads/tmp and ~/Downloads/videos are fine",
       "Do not git commit or push to the main branch unless explicitly requested by the user"
     ],
     "hard_deny": [
