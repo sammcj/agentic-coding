@@ -16,6 +16,19 @@ uv run <skill-dir>/scripts/wisdom.py rename "<OUTPUT_DIR>" "<Short Description>"
 
 Keep the description short (1-6 words). Use `AUTHOR` and `DATE` for the `author` and `content_date` frontmatter fields.
 
+### Embedded content
+
+Each `EMBED` line, printed on success or on a `thin` or `blocked` page, names a widget or iframe whose content the extracted text lacks or holds only in its opening state. When the article relies on one to make its point (e.g. a step-through demo, chart or recorded run):
+
+1. Read it by stepping through the page in a browser tool, or by fetching the data its listed URL loads.
+2. If it can't be read, say what is missing in the analysis Summary.
+
+Some widgets leave no `EMBED` line. When the text points to something that isn't there ("try it below", "drag the slider", "looks like this:"), follow the same two steps.
+
+### Rendered pages
+
+`RENDER: lightpanda (full page text...)` means the page needed JavaScript, so `article.md` holds everything on the rendered page. Ignore the menus and repeated text. If it contains no article, run `fetch` again once, as a render occasionally finishes before the content loads. If that fails too, use the fallback below.
+
 ### Fallback
 
 Any other `FETCH_STATUS` (`blocked`, `thin`, `error`, `unsupported content type`) means the page did not yield an article. Fall back to WebFetch:

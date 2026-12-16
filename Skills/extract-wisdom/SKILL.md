@@ -49,6 +49,12 @@ Length follows what the source carries, never the template.
 - Interview or panel: organise by topic and attribute positions to speakers where they differ.
 - Discussion thread or comments: synthesise the main viewpoints and the areas of agreement, disagreement, evidence and caveats. Summarising comment by comment or organising around usernames loses the signal.
 
+#### Write key questions before drafting
+
+Write 5-8 questions the finished analysis must answer (3-4 for a short source), each with its expected answer from the source. Cover only the main claims and actions that would change what the reader does or thinks. Save them to a scratch file under `$TMPDIR`, separate from the analysis. Step 4 uses them to cut the draft, then to test it.
+
+#### Extract from the content
+
 Perform analysis on the content, extracting:
 
 #### 1. Key Insights
@@ -210,9 +216,9 @@ After writing the analysis file, inform the user of the location.
 
 ### Step 4: Critical Self-Review
 
-Conduct a critical self-review of your summarisation and analysis.
+Cut the draft first. In the One-Minute Read, Key Insights and Actionable Takeaways, delete any item or sentence that doesn't help answer a key question. Shorten by removing points, and keep the remaining sentences whole and plain.
 
-Create tasks to track the following (mechanical checks first, then content quality):
+Then conduct a critical self-review of your summarisation and analysis. Create tasks to track the following (mechanical checks first, then content quality):
 
 - [ ] No American English spelling - check and fix (e.g. judgment->judgement, practicing->practising, organize->organise)
 - [ ] No em-dashes, double-dashes, smart quotes, or non-standard typography
@@ -222,11 +228,20 @@ Create tasks to track the following (mechanical checks first, then content quali
 - [ ] YouTube: every timestamp link matches a marker in the transcript and is no later than `DURATION`
 - [ ] No section restates another; for sources over roughly 1,500 words the analysis is shorter than the source
 - [ ] Accuracy & faithfulness to the original content
-- [ ] Selection: each insight and takeaway would change what the reader does or thinks, and nothing left out matters more than something kept
+- [ ] Selection: nothing left out matters more than something kept
 - [ ] Concise, clear content with no fluff or marketing speak that maintains a high signal-to-noise ratio with no filler content
 - [ ] Logical organisation & structure
+- [ ] Every key question passes the fresh-reader test on the final text
 
-Re-read the analysis file, verify each item, fix any issues found, then mark tasks completed.
+Re-read the analysis file, verify each item, fix any issues found, then mark tasks completed. Run the fresh-reader test last, so it covers the final text.
+
+#### Fresh-reader test
+
+Having read the source, you fill gaps in the analysis without noticing. A reader who hasn't will expose them.
+
+1. Dispatch a fresh-context sub-agent (not a fork) with the analysis file path and the key questions, leaving out the expected answers. Tell it to read only that file and answer each question in 1-2 sentences, or reply "not stated".
+2. Compare its answers with the expected ones. Repair each miss from the source by rewording, or by replacing a weaker point so the section caps still hold.
+3. After any repair, update the One-Minute Read to match and recheck the edited text against the checklist. Then rerun every question with a new sub-agent, as a repair can break another answer. Stop after two repair rounds and report any question that still fails in Step 6.
 
 After completing your review and edits, format the markdown:
 
@@ -257,6 +272,7 @@ Output both of these to the conversation, in this order:
 1. The `## One-Minute Read` section, verbatim from the analysis file, so the user gets the fast read without opening anything.
 2. The frontmatter `description` field as a plain text message suitable for sharing the source on Slack. If it needs improvement at this stage, update the frontmatter first. Plain text, no markdown formatting, no bullet points.
 3. Open the containing directory of the created wisdom (e.g. `open <path-to-directory>`).
+4. Name any key question that still fails the fresh-reader test.
 
 Then stop unless further instructions are given.
 

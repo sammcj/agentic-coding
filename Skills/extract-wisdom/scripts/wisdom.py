@@ -1044,8 +1044,15 @@ _BLOCKED_PAGE_PATTERN = re.compile(
     r"please turn javascript on|verify you are human|just a moment",
     re.IGNORECASE,
 )
-# Below this, the extractor has almost certainly picked up a nav shell rather than an article.
-_MIN_ARTICLE_CHARS = 200
+# Below this, the page is probably a shell whose article is loaded by JavaScript. Apple's docs
+# and Bluesky profiles give around 300 characters of notice or summary text without it.
+_MIN_ARTICLE_CHARS = 1000
+# Interactive articles with inlined figures can pass 15 MB. Anything past this is refused, not cut.
+_MAX_PAGE_BYTES = 50 * 1024 * 1024
+# Longest wait for a rendered page's network to go quiet, as pages that poll never do.
+_RENDER_WAIT_MS = 15_000
+# Stops a hung render. Pages measured while choosing Lightpanda took up to 11 seconds.
+_RENDER_TIMEOUT_S = 60
 # Sites commonly serve a stub to unknown user agents; a browser UA gets the real page.
 _BROWSER_UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -1053,8 +1060,8 @@ _BROWSER_UA = (
 )
 
 
-def _fetch_html(url: str) -> tuple[bytes, str]:
-    """Download a page, returning (body, content_type). Exits with FETCH_STATUS on failure."""
+def _fetch_html(url: str) -> tuple[bytes, str, str]:
+    """Download a page, returning (body, content_type, final_url). Exits with FETCH_STATUS on failure."""
     req = urllib.request.Request(url, headers={
         "User-Agent": _BROWSER_UA,
         "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
@@ -1063,7 +1070,10 @@ def _fetch_html(url: str) -> tuple[bytes, str]:
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             ctype = resp.headers.get("Content-Type", "")
-            return resp.read(10 * 1024 * 1024), ctype
+            body = resp.read(_MAX_PAGE_BYTES + 1)
+            if len(body) <= _MAX_PAGE_BYTES:
+                return body, ctype, resp.url
+            print(f"FETCH_STATUS: error page is larger than {_MAX_PAGE_BYTES // 1024**2} MB")
     except urllib.error.HTTPError as exc:
         # Bot walls answer 403/503 with a challenge page rather than a thin 200.
         try:
@@ -1077,27 +1087,117 @@ def _fetch_html(url: str) -> tuple[bytes, str]:
     sys.exit(2)
 
 
+# Text of a link from a footnote back to its citation, with a count when cited more than once.
+_RETURN_LINK_PATTERN = re.compile(r"[\W\d_]*[↩↥↑⏎⤴][\W\d_]*|\s*\^\s*")
+
+
+def _strip_return_links(tree: Any) -> None:
+    """Remove the arrow links that lead from a footnote back to its citation.
+
+    trafilatura discards link-heavy lists as navigation, so one arrow per short
+    footnote is enough to lose the whole list.
+    """
+    for link in tree.xpath("//a[contains(@href, '#')]"):
+        if _RETURN_LINK_PATTERN.fullmatch(link.text_content()):
+            link.drop_tree()
+
+
+def _embed_source(el: Any, url: str) -> str:
+    """Return the URL an embed loads, "(inline)" for srcdoc, or "" when it has neither."""
+    from urllib.parse import urljoin
+
+    # Lazy loaders put a placeholder in src and the real address in a data attribute.
+    for attr in ("component-url", "src", "data-src", "data-lazy-src"):
+        src = urljoin(url, el.get(attr) or "")
+        if el.get(attr) and src.startswith("http"):
+            return src
+    return "(inline)" if el.get("srcdoc") else ""
+
+
+def _list_embeds(tree: Any, url: str) -> list[str]:
+    """Describe widgets and iframes in the article, whose content is loaded separately by the browser."""
+    known = "self::astro-island or self::iframe or self::canvas"
+    # A hyphenated tag is a custom element, and an empty one is waiting for JavaScript to fill it.
+    # Outside the article these are mostly consent banners and menus.
+    empty_custom = "contains(name(), '-') and not(normalize-space() or ancestor::svg or ancestor::math)"
+    match = f"*[{known} or ({empty_custom})]"
+    elements = tree.xpath(f"//article//{match} | //main//{match}") or tree.xpath(f"//*[{known}]")
+
+    embeds: list[str] = []
+    for el in elements:
+        src = _embed_source(el, url)
+        if el.tag == "iframe" and (not src or "googletagmanager.com" in src):
+            continue
+        name = el.get("component-export") or el.get("title") or el.get("id") or ""
+        embeds.append(" ".join(f"{el.tag} {name} {src}".split()))
+    return list(dict.fromkeys(embeds))
+
+
+def _extract_article(raw: bytes, url: str) -> tuple[str, list[str]]:
+    """Return the main article content as markdown ("" when there is none) and its embeds."""
+    from trafilatura import extract, load_html  # ty: ignore[import-not-found]
+
+    tree = load_html(raw)
+    if tree is None:
+        return "", []
+    embeds = _list_embeds(tree, url)
+    _strip_return_links(tree)
+    body = extract(
+        tree, url=url, output_format="markdown", include_links=True, include_formatting=True,
+        include_tables=True, include_images=False, include_comments=False, favor_recall=True,
+    )
+    return body or "", embeds
+
+
+def _render_markdown(url: str) -> str:
+    """Return a page's text as markdown after running its JavaScript in Lightpanda, or "" on failure."""
+    binary = shutil.which("lightpanda")
+    if not binary:
+        print("RENDER: lightpanda is not installed (brew install lightpanda-io/browser/lightpanda)")
+        return ""
+    cmd = [
+        binary, "fetch", "--dump", "markdown", "--wait-until", "networkidle",
+        "--wait-ms", str(_RENDER_WAIT_MS), "--fail-on-http-error",
+        # Lightpanda has no process sandbox, so keep page scripts off the local network.
+        "--block-private-networks", url,
+    ]
+    env = {**os.environ, "LIGHTPANDA_DISABLE_TELEMETRY": "true"}
+    try:
+        result = subprocess.run(cmd, capture_output=True, timeout=_RENDER_TIMEOUT_S, env=env)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"RENDER: lightpanda failed ({type(exc).__name__})")
+        return ""
+    if result.returncode != 0:
+        print(f"RENDER: lightpanda failed (exit {result.returncode})")
+        return ""
+    return result.stdout.decode(errors="replace")
+
+
 def cmd_fetch(args: argparse.Namespace) -> None:
     """Fetch a web article, extract the main content to markdown and stage it in a directory."""
     from urllib.parse import urlparse
 
-    from trafilatura import extract
+    from trafilatura import extract  # ty: ignore[import-not-found]
 
     url: str = args.url
-    raw, ctype = _fetch_html(url)
+    raw, ctype, final_url = _fetch_html(url)
     if ctype and not any(t in ctype for t in ("html", "xml", "text/plain")):
         print(f"FETCH_STATUS: unsupported content type {ctype.split(';')[0]}")
         sys.exit(2)
 
-    body = extract(
-        raw, url=url, output_format="markdown", include_links=True, include_formatting=True,
-        include_tables=True, include_images=False, include_comments=False, favor_recall=True,
-    )
-    if not body or len(body) < _MIN_ARTICLE_CHARS:
+    body, embeds = _extract_article(raw, final_url)
+    if len(body) < _MIN_ARTICLE_CHARS:
+        rendered = _render_markdown(final_url)
+        if len(rendered) >= _MIN_ARTICLE_CHARS:
+            print("RENDER: lightpanda (full page text, including menus and hidden text)")
+            body = rendered
+    if len(body) < _MIN_ARTICLE_CHARS:
         head = raw[:20000].decode(errors="replace")
         status = "blocked" if _BLOCKED_PAGE_PATTERN.search(head) else "thin"
         print(f"FETCH_STATUS: {status}")
-        print(f"EXTRACTED_CHARS: {len(body or '')}")
+        print(f"EXTRACTED_CHARS: {len(body)}")
+        for embed in embeds:
+            print(f"EMBED: {embed}")
         sys.exit(2)
 
     info_json = extract(raw, url=url, output_format="json", with_metadata=True)
@@ -1137,6 +1237,8 @@ def cmd_fetch(args: argparse.Namespace) -> None:
         if meta[key]:
             print(f"{key.upper()}: {meta[key]}")
     print(f"WORDS: {len(article.split())}")
+    for embed in embeds:
+        print(f"EMBED: {embed}")
     print(f"NEXT_STEP: uv run <skill-dir>/scripts/wisdom.py rename \"{out_dir}\" \"<Short-Description>\"")
 
 

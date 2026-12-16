@@ -157,6 +157,7 @@ Be goal oriented when undertaking significant development tasks: **Define succes
 - You should use `rg` (ripgrep) rather than `grep` and `fd` rather than `find` on the command line
 - You must use `gh` outside the sandbox so it is authenticated
 - Run Playwright/Chromium outside the sandbox on the first attempt, as it cannot start inside it. Only for local or trusted pages. Keep the browser step in its own Bash call
+- If fetch isn't enough for the task (e.g. near-empty or needs JavaScript), run `LIGHTPANDA_DISABLE_TELEMETRY=true lightpanda fetch --block-private-networks --dump markdown --wait-until networkidle --wait-ms 15000 "<url>" > "$TMPDIR/page.md"` outside the sandbox (it fails inside), then Read the file. Omit `--block-private-networks` only for local URLs. Retry once if it holds only menus. Trusted pages only, no logins. Use Playwright for clicks, screenshots or visual checks
 
 ### Tool Priorities
 Proactively use tools and skills:
