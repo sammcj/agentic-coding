@@ -3,17 +3,22 @@
 # requires-python = ">=3.11"
 # dependencies = ["pyyaml>=6"]
 # ///
-"""Show what ACE Music V1 Flash's language model receives for a prompt, using the cloned repo's own code."""
+"""Show what ACE Music V1 Flash's language model receives for a prompt, using the repo's own code at the installed app's version."""
 
 import argparse
-import importlib.util
 import re
+import shutil
+import subprocess
 import sys
+import types
 from pathlib import Path
 from typing import NoReturn
 
 # The app refuses a description plus lyrics longer than this, before headings are added (acemusic/options.py).
 APP_LIMIT = 4096
+APP_CLI = Path("/Applications/ACE Music.app/Contents/MacOS/acemusic")
+CONTRACT = "acemusic/lm/contract.py"
+TIMEOUT = 30  # seconds; both commands are local, so this only stops a hung process blocking the check
 # Names that say where a section is but not how it sounds. Tags such as [Piano fades out] describe themselves.
 PLAIN_SECTION = re.compile(
     r"(intro|verse|pre-?chorus|chorus|post-?chorus|final chorus|bridge|breakdown|interlude|instrumental break|hook|drop|build|outro)(\s*\d+)?",
@@ -34,20 +39,51 @@ def read(path: Path) -> str:
         fail(f"Could not read {path} as UTF-8 text: {error}")
 
 
-def load_contract(repo: Path):
-    # Loaded by path so that only this one file of pure functions runs, not the acemusic package.
-    path = repo / "acemusic" / "lm" / "contract.py"
-    if not path.is_file():
-        fail(f"Not found: {path}. Clone or pull the repo first, or pass --repo.")
-    sys.dont_write_bytecode = True  # keeps __pycache__ out of the clone
-    spec = importlib.util.spec_from_file_location("ace_contract", path)
-    if spec is None or spec.loader is None:
-        fail(f"Could not load {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    for name in ("prepare_user_prompt", "is_instrumental_lyric"):
-        if not hasattr(module, name):
-            fail(f"{path} no longer has {name}. Read that file and check the prompt by hand.")
+def git(repo: Path, *args: str) -> str | None:
+    try:
+        result = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=TIMEOUT, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout if result.returncode == 0 else None
+
+
+def app_version() -> str | None:
+    """The version of the ACE Music app, or of an acemusic CLI on PATH, so the check uses the code that makes the songs."""
+    cli = str(APP_CLI) if APP_CLI.is_file() else shutil.which("acemusic")
+    if not cli:
+        return None
+    try:
+        output = subprocess.run([cli, "--version"], capture_output=True, text=True, timeout=TIMEOUT, check=False).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    found = re.search(r"\b(\d+\.\d+\.\d+)\b", output)
+    return found.group(1) if found else None
+
+
+def pick_ref(repo: Path) -> str:
+    version = app_version()
+    if version is None:
+        return "HEAD"
+    tag = f"v{version}"
+    if git(repo, "rev-parse", "--verify", "-q", f"{tag}^{{commit}}") is not None:
+        return tag
+    print(f"NOTE: the app is {version} but {tag} isn't in the clone, so this checks HEAD. Fetch it: git -C '{repo}' fetch --depth 1 origin tag {tag}")
+    return "HEAD"
+
+
+def load_contract(repo: Path, ref: str):
+    # Only this one file of pure functions runs, not the acemusic package. Read from git so the working tree's checkout doesn't matter.
+    name = f"{ref}:{CONTRACT}"
+    source = git(repo, "show", name)
+    if source is None:
+        fail(f"Could not read {name} in {repo}. Clone or pull the repo first, or pass --repo.")
+    module = types.ModuleType("ace_contract")
+    module.__file__ = name
+    sys.modules[module.__name__] = module
+    exec(compile(source, name, "exec"), module.__dict__)  # noqa: S102 - the upstream file this check exists to run
+    for function in ("prepare_user_prompt", "is_instrumental_lyric"):
+        if not hasattr(module, function):
+            fail(f"{name} no longer has {function}. Read that file and check the prompt by hand.")
     return module
 
 
@@ -59,7 +95,11 @@ def main() -> int:
     parser.add_argument("--show", action="store_true", help="also print the description and lyrics as the model receives them")
     args = parser.parse_args()
 
-    contract = load_contract(args.repo.expanduser())
+    repo = args.repo.expanduser()
+    if git(repo, "rev-parse", "--git-dir") is None:
+        fail(f"No git clone at {repo}. Clone the repo first, or pass --repo.")
+    ref = pick_ref(repo)
+    contract = load_contract(repo, ref)
     description = read(args.description_file)
     if not description:
         fail("The description is empty. The model requires one.")
@@ -69,7 +109,7 @@ def main() -> int:
     instrumental = contract.is_instrumental_lyric(lyrics)
     prompt = contract.prepare_user_prompt(description, lyrics)
 
-    print(f"Description {len(description)} + lyrics {len(lyrics)} characters; the model receives {len(prompt)} with headings")
+    print(f"Checked with {ref}. Description {len(description)} + lyrics {len(lyrics)} characters; the model receives {len(prompt)} with headings")
     problems = 0
 
     if len(description) + len(raw) > APP_LIMIT:

@@ -2,13 +2,13 @@
 
 ACE Music V1 Flash writes a complete song (up to 600 seconds, 48 kHz stereo, about 30 sung languages or instrumental) from a **description** and optional **lyrics**. The HTTP API and ComfyUI call the description `caption`. It takes a plain paragraph or a tag list, so MiniMax Music 3's labelled caption fields do not belong here. There is no negative prompt.
 
-Checked on 2026-12-16 against `acemusic` 0.2.2, its source, audio.cpp's `main` branch and ComfyUI's native nodes. Items marked _reported_ come from users' issues rather than the official docs.
+Checked against the ACE Music app and `acemusic` 0.3.1 source on 2026-12-18, and audio.cpp's `main` branch and ComfyUI's native nodes on 2026-12-16. Items marked _reported_ come from users' issues rather than the official docs.
 
 ## Contents
 
 - [Pick the mode](#pick-the-mode)
 - [How the model reads a prompt](#how-the-model-reads-a-prompt)
-- [Repo tools](#repo-tools)
+- [Tools](#tools)
 - [Description](#description)
 - [Lyrics and section tags](#lyrics-and-section-tags)
 - [Avoiding a pop sound](#avoiding-a-pop-sound)
@@ -54,21 +54,25 @@ What follows from that:
 - **Keep description plus lyrics to 4,074 characters.** The model's input is cut at 4,096, including 22 characters of headings and line breaks. The app refuses more than 4,096 before headings are added, so a prompt between the two limits loses the end of its lyrics without a warning. ComfyUI cuts any longer prompt without a warning.
 - **The renderer reads less text than the language model.** It takes the first 512 tokens of the plan caption block and the first 2,048 tokens of lyrics.
 
-## Repo tools
+## Tools
 
-1. Pull the latest, or clone it if it isn't there yet:
+Work from the user's ACE Music app when it's installed. Its `acemusic` CLI lists the examples, and the checker reads the repo at the app's version tag, because `main` can be ahead of what the app runs. Without the app, use the latest `main`.
+
+1. Find the app, then get the source at its version:
 
 ```sh
-R="$HOME/git/ACE-Music-V1-Flash"; if [ -d "$R/.git" ]; then git -C "$R" pull --ff-only; else git clone --depth 2 https://github.com/ACE-Music/ACE-Music-V1-Flash.git "$R"; fi
-if H="$(git -C "$R" rev-parse --verify -q HEAD:docs/PROMPTING.md)"; then [ "$H" = 8ebd63a4942fdac5ad98bbacb19b568bdd2036ac ] || echo "PROMPTING.md has changed"; else echo "No usable clone"; fi
+A="/Applications/ACE Music.app/Contents/MacOS/acemusic"; [ -x "$A" ] || A="$(command -v acemusic)"; R="$HOME/git/ACE-Music-V1-Flash"
+[ -d "$R/.git" ] || git clone -q --depth 2 https://github.com/ACE-Music/ACE-Music-V1-Flash.git "$R"
+if [ -n "$A" ]; then T="v$("$A" --version | awk '{print $2}')"; git -C "$R" fetch -q --depth 1 origin tag "$T"; else T=HEAD; git -C "$R" pull -q --ff-only; fi
+echo "Source: $T"; [ "$(git -C "$R" rev-parse --verify -q "$T:docs/PROMPTING.md")" = 8ebd63a4942fdac5ad98bbacb19b568bdd2036ac ] || echo "PROMPTING.md has changed or is missing"
 ```
 
 2. Before drafting, list the official examples in a similar style, then read the closest one or two:
 
 ```sh
-E="$HOME/git/ACE-Music-V1-Flash/acemusic/data/examples.json"
-jq -r '.[] | select([.family, .style, .caption] | join(" ") | test("\\bbossa\\b"; "i")) | "\(.id) \(.language) \(.family), \(.style)"' "$E"
-jq -r '.[] | select(.id == "168") | .caption, "", .lyrics' "$E"
+A="/Applications/ACE Music.app/Contents/MacOS/acemusic"; [ -x "$A" ] || A=acemusic
+"$A" examples --json | jq -r '.[] | select([.family, .style, .caption] | join(" ") | test("\\bbossa\\b"; "i")) | "\(.id) \(.language) \(.family), \(.style)"'
+"$A" examples --json | jq -r '.[] | select(.id == "168") | .caption, "", .lyrics'
 ```
 
 3. Save the finished description and lyrics as two separate files and check them. The script is in this skill's directory:
@@ -77,11 +81,11 @@ jq -r '.[] | select(.id == "168") | .caption, "", .lyrics' "$E"
 uv run "<skill directory>/scripts/check_ace_music_prompt.py" --description-file description.txt --lyrics-file lyrics.txt
 ```
 
-- To search by language, use `select(.language == "ja")`.
-- The checker runs the repo's own prompt function. It ends with `OK` or the number of problems to fix. `CHECK` lines need your judgement and don't fail it.
-- "PROMPTING.md has changed": read `docs/PROMPTING.md` in the clone. It wins over this guide where they differ, except on [tag-only lyrics](#instrumentals), which were checked in the code.
-- If the pull fails because of local changes or a read-only `~/git`, use the clone as it is.
-- "No usable clone": clone to a temporary directory, use that path in steps 2 and 3 (`--repo` for the checker) and tell the user.
+- `--language ja` or `--style metal` after `examples` narrows the list without jq. With no `acemusic` at all, run the jq filters on `$R/acemusic/data/examples.json`.
+- The checker runs the repo's own prompt function at the app's version and names it (`Checked with v0.3.1`). It ends with `OK` or the number of problems to fix. `CHECK` lines need your judgement and don't fail it. A `NOTE` line means the app's tag isn't in the clone, so it checked `HEAD`: run the fetch it prints.
+- "PROMPTING.md has changed or is missing": read it with `git -C "$R" show "$T:docs/PROMPTING.md"`, or at `HEAD` if the clone lacks `$T`. It wins over this guide where they differ, except on [tag-only lyrics](#instrumentals), which were checked in the code.
+- If the fetch or pull fails (offline, local changes, a read-only `~/git`), use the clone as it is.
+- No clone and none can be made in `~/git`: clone to a temporary directory, pass it to the checker with `--repo` and tell the user.
 
 ## Description
 
@@ -321,7 +325,7 @@ jq -n --rawfile caption description.txt --rawfile lyrics lyrics.txt '{format: "a
 - `seed`, `abc`, `music` and `streaming` are required, and `timesignature` is a string. The import is refused while a LoRA is loaded or another model is selected.
 - To enter it by hand, open **Edit plan** and put the description in its **Description** field too. In **Time signature** type the top number only (`5`), because the app passes the text on as typed.
 - **Preview plan** writes a plan without audio. Select it in the library and press **Reuse inputs** to edit it.
-- The CLI comes with the app, at `/Applications/ACE Music.app/Contents/MacOS/acemusic` on a Mac.
+- The app's `acemusic` CLI ([Tools](#tools)) uses the same service, so its songs and plans appear in the app's library.
 
 ## audio.cpp
 
