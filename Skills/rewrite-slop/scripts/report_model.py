@@ -80,6 +80,11 @@ WHY = {
                    "\"Key files\", \"Summary\".",
     "measured-not-guessed": "\"Measured rather than guessed\": rigour claimed by contrast with a method nobody proposed. "
                             "Give the method or the number.",
+    "coined-label": "A name the document made up for its own part (\"identity spine\", \"thin core\") and reuses as if "
+                    "the reader knew it. Use the plain description.",
+    "slogan-label": "A slogan as a heading or bullet lead (\"Compliance by design\"). Say what the section says.",
+    "clipped-antithesis": "\"X, not Y\" as a label or definition, with Y a straw man. Say what X is.",
+    "setup-colon": "A phrase announcing the next clause (\"The rule is simple:\"). State the rule.",
     "metaphor-tic": "A figure this model reaches for by habit rather than by fit.",
     "byte-identical": "\"Byte-identical\" more than once. Say it once, or say what was compared.",
     "nbsp": "A non-breaking space where an ordinary one belongs.",

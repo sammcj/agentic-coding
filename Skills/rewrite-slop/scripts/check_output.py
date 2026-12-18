@@ -10,7 +10,7 @@ needs to change.
 
     SAFE    fixed silently, no judgement involved
     REVIEW  fixed with a default, every location printed so the agent re-reads it
-    REPORT  detected only, replacement is None
+    REPORT  detected only, replacement is None; also takes the label rules from labels.py
 
 Two further checks are densities rather than matches. `register` measures how much of the current Claude vocabulary the
 text carries per 1000 words (see MARKERS), and `bold` how much of it is bolded mid-sentence (see BOLD). Both band a
@@ -32,6 +32,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import labels
 import syntax
 
 # Cells longer than this hold prose, not structured data, and the skill's own Tier 4 rubric flags tables used for
@@ -164,7 +165,7 @@ REPORT = [
      % _CARRY_ABSTRACT, None),
     # "measured rather than guessed", "tested, not guessed": rigour asserted by contrast with a method nobody proposed.
     ("measured-not-guessed", r"(?i)\b(?:rather than|instead of|in place of)\s+(?:by\s+)?(?:guess(?:ed|es|ing|work)?|eyeball(?:ed|ing)?)\b", None),
-    ("measured-not-guessed", r"(?i)(?:,\s*(?:and\s+)?|\band\s+)not\s+(?:by\s+)?(?:guess(?:ed|ing|work)|eyeball(?:ed|ing))\b", None),
+    ("measured-not-guessed", r"(?i)(?:,\s*(?:and\s+)?|\band\s+)(?:not|never)\s+(?:by\s+)?(?:guess(?:ed|ing|work)|eyeball(?:ed|ing))\b", None),
     ("measured-not-guessed", r"(?i)\bguess(?:ed|ing|work)?,?\s+(?:rather than|instead of|not)\s+(?:measur|test|check|verif|count|benchmark|profil)\w*", None),
     # "multiple names for some of these things": a referent the reader cannot resolve. "some of these" only where it
     # stands as a pronoun, so "some of these files" is left alone.
@@ -219,6 +220,7 @@ REPORT = [
     # Only the forms that differ. Installed, fulfilled and enrolled are spelled the same in both.
     ("us-spelling", r"(?i)\b(?:travel(?:ed|ing|er|ers)|cancel(?:ed|ing)|model(?:ed|ing)|label(?:ed|ing)|signal(?:ed|ing)|fuel(?:ed|ing)|total(?:ed|ing)|counsel(?:ed|ing|or|ors)|marvelous(?:ly)?|jewelry|woolen|enrollment|fulfillment|fulfillments|installments?|skillful(?:ly)?|willful(?:ly)?|distill|instill|enrolls?|fulfills?)\b", None),
     ("us-spelling", r"(?i)\b(?:aluminum|gray(?:ed|ing|ish)?|mold(?:s|ed|ing|y)?|plow(?:s|ed|ing)?|smolder(?:s|ed|ing)?|airplanes?|aging|acknowledgments?|math|sizable|practicing)\b", None),
+    *labels.RULES,
 ]
 
 # Rules whose hit is as often ordinary prose as a tell, keyed by rule name with the caveat the reader needs before
@@ -238,6 +240,9 @@ POSSIBLE = {
     "tag-clause": "', and we should' is speech register; count it only alongside other tells",
     "anaphora": "deliberate in rhetoric and lists of parallel facts; the tell is three sentences that did not need it",
     "dense-run": "each paragraph may hold a distinct point; break where the argument turns rather than cutting",
+    "coined-label": "a name the reader's field, organisation or vendor already uses stays (data contract, golden record); a name this document made up for its own part goes",
+    "slogan-label": "an established name stays (Privacy by Design); a slogan standing in for what the section says goes",
+    "clipped-antithesis": "plain advice when Y is a real option the reader might pick (tabs, not spaces); a tell when Y is a straw man",
 }
 
 # Rules that are a finding only from the Nth hit in one document, by rule name. Below the floor the hits are dropped
@@ -791,8 +796,8 @@ def register(text):
 
 
 def shape_spans(text):
-    """Sentence-shaped tells from syntax.py, in scan_spans' shape. All of them are in POSSIBLE."""
-    return syntax.spans(text, units(text))
+    """Sentence-shaped tells from syntax.py and coined labels from labels.py, in scan_spans' shape. All are POSSIBLE."""
+    return sorted(syntax.spans(text, units(text)) + labels.spans(text))
 
 
 def parataxis_stats(text):

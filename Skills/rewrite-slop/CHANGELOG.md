@@ -2,6 +2,11 @@
 
 <!-- AI agents: After completing changes to this project, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. No versioning is required. -->
 
+## 2026-12-18
+
+- New `scripts/labels.py`: possible `coined-label` (a phrase used 3+ times built on a borrowed word: "identity spine", "thin core", "demand ledger", "audience products"), possible `slogan-label` ("Compliance by design" as a heading or bullet lead), possible `clipped-antithesis` ("Embedded, not thrown over the fence", "a lens, not a store"), and probable `setup-colon` ("The rule is simple:"). `measured-not-guessed` also catches "never guessed".
+- Rubric adds coined labels, slogan and clipped-contrast labels, setup colons, and vague words (consumable, governed, certified, pattern, foundation). Phase 4's undefined-term question also drops coined names that are defined.
+
 ## 2026-12-15
 
 - From a comparison with `LeoStehlik/no-slop-ui`: `ui-slop.md` adds a check on what a cut would lose, a post-rewrite check of the running screen (phone and desktop widths, long labels, empty, filtered and error states, main action against test data), tells for stock dashboards, hover and page-load motion, and middle-dot metadata, and an exemption for metrics screens. Interface work returns findings or changes instead of text only, and a rewrite request with only a screenshot gets a review and a request for the code. The candidate `rg` pattern also matches plain CSS and JSX stripes, animations, and hover and page-load motion.

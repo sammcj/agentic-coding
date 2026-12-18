@@ -123,7 +123,7 @@ American spelling is its own tell, since a model reaches for it whatever the doc
 
 **Filler verbs (action without information)**: delve, dive into, leverage, harness, foster, fostering, bolster, underscore, streamline, facilitate, empower, garner, showcase, emphasise, enhance, highlight, align with, exemplify, revolutionise, unlock (figurative), navigate (figurative). The sentence's grammar depends on them, so deleting the word alone leaves a hole: name the action instead ("we read the config" over "we leverage the config").
 
-**Vague abstract nouns**: landscape (figurative), realm (figurative), tapestry, testament, interplay, paradigm. Name the things the noun stands in for, or cut the sentence.
+**Vague abstract words**: landscape (figurative), realm (figurative), tapestry, testament, interplay, paradigm, foundation (figurative), pattern (for a design the text never names), consumable, and governed or certified with no one named doing it. Name the things the word stands in for, or cut the sentence.
 
 **Verbosity**, where the length is itself the tell. Each of these survives deletion with the meaning intact:
 
@@ -152,10 +152,16 @@ Plus these with their plain replacements:
 
 Flag only where the word is metaphor and a plainer one fits. Terms of art stay: embedding vector, attack vector, cryptographic primitive, API surface.
 
+**Coined labels**: a name the document invents for its own part and reuses as if the reader knew it ("identity spine", "thin core", "demand ledger", "golden questions"). The checker's `coined-label` catches repeats built on a borrowed word (spine, ledger, golden, product). Read for the ones made of ordinary words too. Ask whether the reader's field, organisation or vendor already uses the name.
+
+- Invented: replace every use with a literal name ("customer ID mapping table" for "identity spine").
+- In use: keep it. Product, team and vendor feature names (Snowflake's "semantic view") and established terms ("data contract", "golden record") stay.
+
 **Sentence-initial filler**: Additionally, Furthermore, Moreover, Notably, Consequently, Accordingly, In light of this, With this in mind, Building on this, That said, Having said that, It is important to note, It is worth mentioning, It should be noted that, It goes without saying.
 
 **Rhetorical structures**:
 - **Negation-antithesis**, the most overused AI pattern: "It's not X. It's Y.", "Not just X, but Y.", "This isn't about X, it's about Y.", "Forget X. Think Y.", "The question isn't X, it's Y.", "X is dead. Long live Y." **Swap test**: reverse to "It's not Y, it's X." If both read equally well, the contrast is decorative. Drop the negation, state the claim with its supporting fact.
+- Slogans and clipped contrasts as labels, reported as `slogan-label` and `clipped-antithesis`: "Compliance by design", "Measured by default", "Built for people and AI", "Embedded, not thrown over the fence", "a lens, not a store". Replace the label with what the section says.
 - Decorative rule-of-three lists: "fast, efficient, and reliable"; "think bigger, act bolder, move faster"
 - Snappy triads of unearned profundity: "Something shifted." "Everything changed." "But here's the thing."
 - Mid-sentence rhetorical questions answered immediately: "The solution? It's simpler than you think."
@@ -212,6 +218,7 @@ Flag only where the word is metaphor and a plainer one fits. Terms of art stay: 
 
 - Stays: a colon introducing a list, an example, or a clause explaining the first ("One problem remains: the cache is stale")
 - Flagged: a colon joining two clauses with no such relation, usually comparison framing ("If you're coming from traditional automation: instead of registering event handlers, you describe conditions"). Rewrite without the framing.
+- Flagged: a setup phrase announcing the next clause ("The rule is simple:", "The key design move:"), reported as `setup-colon`. Delete the setup and state the rule.
 
 **False ranges**: "from X to Y" where X and Y are not endpoints on any scale ("from databases to deployment pipelines"). List the items directly.
 
@@ -304,7 +311,7 @@ Sentences containing no flagged span pass through unchanged. Be conservative: ov
 - Did I add any claim, example or mechanism the original lacks, beyond the `new-*` lines the script listed? It comes out, however true.
 - Did I change the words of any quoted speech, code block, or direct citation? Only Phase 0's dash and quote punctuation changes inside quotations and citations.
 - Is any abstract word repeated across sections for different things (a pet word such as "invariants" or "surface")? Name the specific thing each time, or define the word once and keep to that meaning.
-- Does the text use a term, name or acronym the stated reader would not know and the text never defines? Define it where first used, from the input, or describe it plainly.
+- Does the text use a term, name or acronym the stated reader would not know and the text never defines? Define it where first used, from the input, or describe it plainly. A name the document coined for itself goes even when defined (see Coined labels).
 - Can the reader answer the obvious follow-up ("which ones?", "who sets this?", "when does it apply?") from the text alone? If the input holds the answer, put it in. If not, cut the sentence rather than invent the answer.
 - Does every sentence still make a claim? Cut any that does not, and do not stop cutting because the rewrite is already shorter.
 - Does any pair of sentences contradict each other?

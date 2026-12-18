@@ -145,6 +145,8 @@ Do this by default, unless the request is for pop. There is no negative prompt, 
    - "wide dynamics", "builds to": use "patient", "hushed from start to end".
    - Slogan lines in rhymed pairs: use concrete details, mostly unrhymed.
 7. **Name the grain of the voice as well as its volume.** In the same tests, "murmured" and "near-spoken" gave a quiet voice that was still slightly too clean. Add a texture word the official examples use, such as "hoarse", "worn", "raspy", "gritty" or "husky", to the description and to every verse tag: `[Verse 1 - Hoarse Murmured Male Vocal, Bass Pulse]`. Keep the quiet word beside it, because "gritty" alone often goes with belting.
+   - Match the grain to the singer. "Low, hoarse, worn baritone", and the genre word "sludge metal", gave a deep, gruff, thick-sounding voice. "Single-tracked male tenor" with "a thin, nasal tone that turns slightly raspy when pushed" gave a lighter, cooler one.
+   - Keep echo, reverb and "pitch wobble" words off the voice, because they came out as a doubled, chorused voice. "Dry and unprocessed" and "bone-dry, mono and centred, sung straight into one microphone" reduced it over two tests without removing it.
 8. **Make the rhythm more interesting** where the genre supports it, using [Metre and percussion](#metre-and-percussion).
 
 ## Making it distinctive
@@ -169,7 +171,7 @@ All 160 official vocal examples have a chorus, so the model has probably seen ot
 
 Odd metres and intricate drums suit progressive rock and metal, math rock, jazz fusion and some folk traditions. Leave them out where the style depends on a plain, steady pulse.
 
-- **Odd metres are accepted, but how well the model holds them is unknown.** The plan's `timesignature` takes other whole numbers, such as `5` or `7`. The official docs only mention `3`, `4` and `6`.
+- **Odd metres reach the plan, but the drums don't hold them.** The plan's `timesignature` takes other whole numbers, such as `5` or `7`, though the official docs only mention `3`, `4` and `6`. In four 7/8 songs at 92 BPM (two prompts, seed 42, 8-bit, with and without a score), the drums played 4/4 for most of each song and 3/4 or 6/8 for the rest, measured on a separated drum stem. 5/4 is untested. Get the complexity from polyrhythm, toms and hand drums over the pulse.
 - The field holds the top number only, so 7/8 and 7/4 are both `7`. Write the full metre and its feel in the description too: "7/8, grouped 2+2+3".
 - Repeat it in the tags. Official progressive examples use `Odd-Meter Riffs`, `Odd-Meter Groove` and `Polyrhythmic Drums` (013, 091 and 096).
 - The plan has one metre for the whole song, so put a change in the tag of the section that changes: `[Bridge - Switches to 5/4, Bass and Toms]`.
@@ -180,8 +182,9 @@ Odd metres and intricate drums suit progressive rock and metal, math rock, jazz 
 7/8 as 2+2+3:  MEN with | ROPE and | PICKS
 ```
 
-- If the metre drifts, try [a score](#scores-and-covers). Its `M:` line sets the metre (`M:7/8`), and the notes in each bar have to add up to it.
-- For percussion, name the parts of the kit, the technique and what changes between sections: "syncopated ghost notes, snappy rim clicks", `[Verse 1 - Ghost-Note Snare, Ride Bell]`, `[Percussion Break - Congas, Timbales]`.
+- A [score](#scores-and-covers) doesn't fix the drums. The model writes its own score in `M:4/4` whatever the plan's metre (2 of 2 runs). A hand-converted `M:7/8` score set the plan to 7/8, but the drums still played mostly 4/4. The score holds only a vocal line, an instrument line and chord names, with no drum part.
+- For percussion, name the playing and what changes between sections: "syncopated ghost notes, snappy rim clicks", `[Verse 1 - Ghost-Note Snare, Ride Bell]`, `[Percussion Break - Congas, Timbales]`.
+- Neither a kit inventory nor the official drum words gave a big, open, organic kit in one progressive song. "Many tuned rack and floor toms, octobans, a gong drum, china and splash cymbals" gave a generic rock beat. `Polyrhythmic Drums`, `Odd-Meter Groove`, `Tom-Heavy Drums` and `Virtuoso Drum Fills` gave busier drums that sounded closer to a drum machine.
 - Describe the feel of the drums rather than a beat-by-beat pattern. Exact patterns are _reported_ as ignored.
 
 ### Harsh vocals and extreme metal
@@ -294,6 +297,7 @@ This keeps your wording intact. The maintainers have not confirmed that it relia
 
 - Write a score first when you want to edit the melody, or keep it while changing the style. Save the `.abc`, edit it, then pass it back with `--score` and a new description.
 - A score is not a general quality setting. In the published benchmarks it lowers the song quality scores slightly. Lyric accuracy improves on one benchmark and drops on the other.
+- **Check the model's score before keeping the song.** One run's score repeated a single riff on one chord for 150 bars, with only rests in the vocal part, and the song came out flat with almost no singing. The score is the `text` of the last `abc` event in the song's `events.jsonl` (see [Desktop app](#desktop-app)). Change the seed if it loops.
 - For a cover, describe only the new style, voice and instruments: `acemusic run "NEW STYLE" --cover song.mp3 -o cover.flac`. It needs SheetSage2, set up as in `docs/COVER.md`. The melody, chords, tempo, key and metre come from the score.
 - Without lyrics, `--cover` reuses the original's if it has any, so pass a tag list for an instrumental cover. With `--score`, set `--duration` to the original's length, because only `--cover` sets it for you.
 - To suit a different voice over HTTP, use `score_octaves` (vocal line only) or `score_semitones` (whole score).
@@ -307,8 +311,9 @@ This keeps your wording intact. The maintainers have not confirmed that it relia
 4. When one section sounds wrong, ask which one and when, then read its tag first. The tag is the most direct control over that section.
 5. If a song starts well and goes wrong later, keep the good part: `acemusic retake ID --at 30`.
 
-- A seed only reproduces a song with the same weights, backend, precision and concurrency.
+- A seed only reproduces a song with the same weights, backend, precision, loop depth and concurrency.
 - _Reported:_ background hiss and rough vocals across many prompts and setups. The maintainers say some hiss is a limit of the model. Compare precision and backend before rewording.
+- **A chorus-like split on the voice changes from song to song.** In seven songs from three prompts at seed 42, with and without a score, at 4-bit and 8-bit, the median left/right correlation of the separated vocal stem ranged from 0.84 to 0.97. Precision, the score and the wording didn't control it, so try more seeds and keep the driest voice. Same inputs and seed at 8-bit gave a different, slightly richer song than at 4-bit.
 - To version saved prompts, follow "Iteratively improving or varying a song" at the end of [minimax-music-3.md](minimax-music-3.md). Read only that section.
 
 ## Desktop app
@@ -326,6 +331,10 @@ jq -n --rawfile caption description.txt --rawfile lyrics lyrics.txt '{format: "a
 - To enter it by hand, open **Edit plan** and put the description in its **Description** field too. In **Time signature** type the top number only (`5`), because the app passes the text on as typed.
 - **Preview plan** writes a plan without audio. Select it in the library and press **Reuse inputs** to edit it.
 - The app's `acemusic` CLI ([Tools](#tools)) uses the same service, so its songs and plans appear in the app's library.
+- **Import inputs JSON** refuses a score, and the format can't carry one. To follow a score, open a Score + audio song, then **Score**, **Import** the `.abc` and **Generate audio**. Or send it to the app's service, whose URL is in `~/.config/acemusic/service.json`: `POST /api/sessions` with `caption`, `plan_caption`, `lyrics`, `score` and the plan fields.
+- The precision switch lists only installed MLX folders. `acemusic download --precision int8` (or `bf16`) adds one. A download that stops leaves `.part` files in `lm-mlx-8bit`, and the app then falls back to 4-bit with no warning. Confirm with `rg weight_precision ~/.config/acemusic/service.log | tail -n 1`.
+- **Passes through the core** (1-3, default 2) sets the language model's loop depth. The repo's benchmark puts 3 highest on the SongBench mean (6.51, against 6.48 at 2). It's slower and changes the song on the same seed.
+- Each song's files are in `~/.local/share/acemusic/outputs/versions/<id>/` on a Mac. `session.json` has the inputs, precision and loop depth. `events.jsonl` has the plan (the `metadata` event) and the score (the last `abc` event). `audio.f32` is 48 kHz stereo float32: `ffmpeg -f f32le -ar 48000 -ac 2 -i audio.f32 song.wav`.
 
 ## audio.cpp
 
