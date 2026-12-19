@@ -231,7 +231,7 @@ class FillerDetectionTests(unittest.TestCase):
     def test_measured_rather_than_guessed_is_possible(self):
         for body in ("The cap was measured rather than guessed.", "The limits are measured, not guessed.",
                      "We counted them instead of guessing.", "Every figure was benchmarked, and not guessed.",
-                     "The cap was guessed rather than measured."):
+                     "The cap was guessed rather than measured.", "Links are deterministic, never guessed."):
             with self.subTest(body=body):
                 self.assertEqual(self.categories(f"# T\n\n{body}\n"), ["measured-not-guessed"])
         self.assertIn("measured-not-guessed", vs.POSSIBLE)
@@ -252,7 +252,7 @@ class FillerDetectionTests(unittest.TestCase):
 
     def test_plain_guess_and_measure_are_not_flagged(self):
         for body in ("I guessed the answer on the first try.", "We measured the voltage at each pin.",
-                     "Take a guess at the total."):
+                     "Take a guess at the total.", "She tried twice and never guessed the answer."):
             with self.subTest(body=body):
                 self.assertEqual(self.categories(f"# T\n\n{body}\n"), [])
 

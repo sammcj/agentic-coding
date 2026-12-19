@@ -2,6 +2,10 @@
 
 <!-- AI agents: After completing changes to this project, add a terse TLDR style bullet describing the change under today's date heading (## YYYY-MM-DD), newest date first. Create the date heading if it does not exist. No versioning is required. -->
 
+## 2026-12-18
+
+- `measured-not-guessed` also matches ", never guessed" (reconciled with rewrite-slop).
+
 ## 2026-12-08
 
 - "Fossilised diff" also covers text echoing the authoring brief ("kept short as requested", "no mocks per the brief").

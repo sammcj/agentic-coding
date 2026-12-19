@@ -4,7 +4,7 @@
 
 ## 2026-12-18
 
-- New `scripts/labels.py`: possible `coined-label` (a phrase used 3+ times built on a borrowed word: "identity spine", "thin core", "demand ledger", "audience products"), possible `slogan-label` ("Compliance by design" as a heading or bullet lead), possible `clipped-antithesis` ("Embedded, not thrown over the fence", "a lens, not a store"), and probable `setup-colon` ("The rule is simple:"). `measured-not-guessed` also catches "never guessed".
+- New `scripts/labels.py`: possible `coined-label` (a phrase used 3+ times that ends on a borrowed noun or opens on a borrowed modifier: "identity spine", "thin core", "demand ledger", "audience products"), possible `slogan-label` ("Compliance by design" as a heading, bullet lead or table cell), possible `clipped-antithesis` ("Embedded, not thrown over the fence", "a lens, not a store") and probable `setup-colon` ("The rule is simple:"). `measured-not-guessed` also catches ", never guessed". A plain finding inside a possible one is no longer dropped.
 - Rubric adds coined labels, slogan and clipped-contrast labels, setup colons, and vague words (consumable, governed, certified, pattern, foundation). Phase 4's undefined-term question also drops coined names that are defined.
 
 ## 2026-12-15

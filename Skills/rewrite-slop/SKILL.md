@@ -152,10 +152,7 @@ Plus these with their plain replacements:
 
 Flag only where the word is metaphor and a plainer one fits. Terms of art stay: embedding vector, attack vector, cryptographic primitive, API surface.
 
-**Coined labels**: a name the document invents for its own part and reuses as if the reader knew it ("identity spine", "thin core", "demand ledger", "golden questions"). The checker's `coined-label` catches repeats built on a borrowed word (spine, ledger, golden, product). Read for the ones made of ordinary words too. Ask whether the reader's field, organisation or vendor already uses the name.
-
-- Invented: replace every use with a literal name ("customer ID mapping table" for "identity spine").
-- In use: keep it. Product, team and vendor feature names (Snowflake's "semantic view") and established terms ("data contract", "golden record") stay.
+**Coined labels**: a name the document invents for its own part and reuses as if the reader knew it ("identity spine", "thin core", "demand ledger"). `coined-label` catches those built on a borrowed word; read for the rest. Replace each use with the plain description the document gives, and keep the label where it gives none. Names the reader's field, organisation or vendor already uses stay.
 
 **Sentence-initial filler**: Additionally, Furthermore, Moreover, Notably, Consequently, Accordingly, In light of this, With this in mind, Building on this, That said, Having said that, It is important to note, It is worth mentioning, It should be noted that, It goes without saying.
 
@@ -218,7 +215,7 @@ Flag only where the word is metaphor and a plainer one fits. Terms of art stay: 
 
 - Stays: a colon introducing a list, an example, or a clause explaining the first ("One problem remains: the cache is stale")
 - Flagged: a colon joining two clauses with no such relation, usually comparison framing ("If you're coming from traditional automation: instead of registering event handlers, you describe conditions"). Rewrite without the framing.
-- Flagged: a setup phrase announcing the next clause ("The rule is simple:", "The key design move:"), reported as `setup-colon`. Delete the setup and state the rule.
+- Flagged: a setup that states no fact of its own and only announces the next clause ("The rule is simple:", "The key design move:"), reported as `setup-colon`. Delete the setup and state the rule.
 
 **False ranges**: "from X to Y" where X and Y are not endpoints on any scale ("from databases to deployment pipelines"). List the items directly.
 

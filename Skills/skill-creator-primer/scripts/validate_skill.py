@@ -574,7 +574,7 @@ _FILLER_RULES: list[tuple[str, re.Pattern]] = [
         "measured-not-guessed",
         re.compile(
             r"\b(?:rather than|instead of|in place of)\s+(?:by\s+)?(?:guess(?:ed|es|ing|work)?|eyeball(?:ed|ing)?)\b"
-            r"|(?:,\s*(?:and\s+)?|\band\s+)not\s+(?:by\s+)?(?:guess(?:ed|ing|work)|eyeball(?:ed|ing))\b"
+            r"|(?:,\s*(?:and\s+)?not|,\s*never|\band\s+not)\s+(?:by\s+)?(?:guess(?:ed|ing|work)|eyeball(?:ed|ing))\b"
             r"|\bguess(?:ed|ing|work)?,?\s+(?:rather than|instead of|not)\s+"
             r"(?:measur|test|check|verif|count|benchmark|profil)\w*",
             re.IGNORECASE,

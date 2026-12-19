@@ -71,6 +71,20 @@ class CoinedLabel(unittest.TestCase):
         text = "The backbone throughout is steady. A backbone throughout helps. Keep the backbone throughout.\n"
         self.assertEqual(coined(text), set())
 
+    def test_plural_borrowed_words_keep_their_form(self):
+        text = ("Cards settle over payment rails. The payment rails close at five. New payment rails need approval.\n"
+                "Read it through a customer lens. The customer lens is new. Apply the customer lens.\n")
+        self.assertEqual(coined(text), {"payment rails", "customer lens"})
+
+    def test_title_case_label_is_counted(self):
+        text = "## The Identity Spine\n\nThe Identity Spine maps keys. Teams read the Identity Spine. It is small.\n"
+        self.assertIn("identity spine", coined(text))
+
+    def test_borrowed_word_in_the_wrong_position_is_left_alone(self):
+        text = ("The product supports SSO. The product supports SAML. The product supports OIDC.\n"
+                "A signal handler runs. The signal handler exits. Add a signal handler.\n")
+        self.assertEqual(coined(text), set())
+
     def test_hard_wrapped_phrase_is_counted(self):
         text = "The identity\nspine maps keys. The identity spine is small. Each app reads the identity spine.\n"
         self.assertIn("identity spine", coined(text))
@@ -93,7 +107,9 @@ class SloganLabel(unittest.TestCase):
                      "• Measured by default. Every campaign has a holdout.\n",
                      "- Built for people and AI. Every product is described.\n",
                      "- **One source of truth.** Audiences are built in one place.\n",
-                     "Built to hand over\n"):
+                     "Built to hand over\n", "## Compliance by Design\n", "## One Source of Truth\n",
+                     "## Privacy by Design\n", "| **Compliance by design** | Exclusions apply first |\n",
+                     "#### 3. Compliance by design\n", "- Compliance by design - exclusions apply first.\n"):
             with self.subTest(text=text):
                 self.assertIn("slogan-label", names(text))
         self.assertIn("slogan-label", co.POSSIBLE)
@@ -101,9 +117,20 @@ class SloganLabel(unittest.TestCase):
     def test_literal_use_in_a_sentence_is_left_alone(self):
         for text in ("The flag is off by default.\n", "Records are append-only by design, so edits add a row.\n",
                      "## Default settings\n", "It was built for speed and it shows.\n",
-                     "- **Hidden slides are excluded by default.** They stay in the file.\n"):
+                     "- **Hidden slides are excluded by default.** They stay in the file.\n",
+                     "Workers scale out when the queue grows.\nDesigned to handle bursts and\nretries, they never block.\n"):
             with self.subTest(text=text):
                 self.assertNotIn("slogan-label", names(text))
+
+
+    def test_a_label_never_joins_two_lines(self):
+        hits = [hit for _, name, hit in co.scan("Status\nEnabled by default\n", co.REPORT) if name == "slogan-label"]
+        self.assertTrue(hits)
+        self.assertFalse(any("status" in hit.lower() for hit in hits), hits)
+
+    def test_a_plain_finding_inside_a_label_is_kept(self):
+        self.assertTrue({"slogan-label", "marketing-adjective"} <= names("## Robust by design\n"))
+        self.assertTrue({"clipped-antithesis", "marketing-adjective"} <= names("It is a robust tool, not a toy.\n"))
 
 
 class ClippedAntithesis(unittest.TestCase):
@@ -111,14 +138,17 @@ class ClippedAntithesis(unittest.TestCase):
         for text in ("## Built by demand, not up front\n", "Built by demand, not up front\n",
                      "- **Embedded, not thrown over the fence.** Work alongside the team.\n",
                      "- Embedded, not thrown over the fence. Work alongside the team.\n",
-                     "One View is a lens, not a store.\n", "It's a guide, not a rulebook.\n"):
+                     "One View is a lens, not a store.\n", "It's a guide, not a rulebook.\n",
+                     "## Built by Demand, Not Up Front\n"):
             with self.subTest(text=text):
                 self.assertIn("clipped-antithesis", names(text))
         self.assertIn("clipped-antithesis", co.POSSIBLE)
 
     def test_ordinary_contrast_is_left_alone(self):
         for text in ("Send it to Sam, not the team lead.\n", "It ran, but not fast.\n", "Is it cached or not?\n",
-                     "The cache is warm, not cold, after a restart.\n"):
+                     "The cache is warm, not cold, after a restart.\n",
+                     ("The job reads from the replica.\nWrites go to the old primary, not the replica that clients read from\n"
+                      "during a failover.\n")):
             with self.subTest(text=text):
                 self.assertNotIn("clipped-antithesis", names(text))
 
@@ -143,6 +173,16 @@ class NeverGuessed(unittest.TestCase):
     def test_never_guessed_is_the_same_rigour_claim(self):
         self.assertIn("measured-not-guessed", names("Links are deterministic, never guessed."))
         self.assertNotIn("measured-not-guessed", names("I never guessed the ending."))
+        self.assertNotIn("measured-not-guessed", names("She tried twice and never guessed the answer."))
+
+
+class HtmlReport(unittest.TestCase):
+    def test_every_new_rule_explains_itself_on_the_page(self):
+        import report_model as rm
+
+        for name in ("coined-label", "slogan-label", "clipped-antithesis", "setup-colon"):
+            with self.subTest(name=name):
+                self.assertIn(name, rm.WHY)
 
 
 if __name__ == "__main__":

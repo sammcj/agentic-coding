@@ -155,9 +155,15 @@ Be goal oriented when undertaking significant development tasks: **Define succes
 - Stopping a service or process you started: capture its PID at launch (`SRV=$!`) and `kill "$SRV"`. Never `killall`/`pkill`/`kill $(pgrep -f ...)` by process name - name matching hits unrelated processes (browsers, editors, other agents)
 - For long-running services, prefer Bash `run_in_background` so the harness owns the process lifecycle and no `kill` is needed
 - You should use `rg` (ripgrep) rather than `grep` and `fd` rather than `find` on the command line
+- If fetch isn't enough for the task (e.g. near-empty or needs JavaScript), run `LIGHTPANDA_DISABLE_TELEMETRY=true lightpanda fetch --block-private-networks --dump markdown --wait-until networkidle --wait-ms 15000 "<url>" > "$TMPDIR/page.md"` outside the sandbox (it fails inside), then Read the file. Omit `--block-private-networks` only for local URLs. Retry once if it holds only menus. Trusted pages only, no logins. Use Playwright for clicks, screenshots or visual checks
+
+### Sandbox
 - You must use `gh` outside the sandbox so it is authenticated
 - Run Playwright/Chromium outside the sandbox on the first attempt, as it cannot start inside it. Only for local or trusted pages. Keep the browser step in its own Bash call
-- If fetch isn't enough for the task (e.g. near-empty or needs JavaScript), run `LIGHTPANDA_DISABLE_TELEMETRY=true lightpanda fetch --block-private-networks --dump markdown --wait-until networkidle --wait-ms 15000 "<url>" > "$TMPDIR/page.md"` outside the sandbox (it fails inside), then Read the file. Omit `--block-private-networks` only for local URLs. Retry once if it holds only menus. Trusted pages only, no logins. Use Playwright for clicks, screenshots or visual checks
+- When encountering nono sandbox errors, provide enough information about what didn't work and why you wanted / needed to run it so the user can pass that to a nono configuration agent
+- In nono, setuid binaries such as `ps` and `top` can't run, and no profile change fixes it. Use `pgrep` to find PIDs, and `proc_pidinfo` via python3 ctypes for a PID's memory or CPU
+- In nono, Unix socket `connect` only works under `$TMPDIR`. Put test sockets there, not in `/tmp`
+- In nono, run SwiftPM with `--disable-sandbox`, as its sandbox can't nest. Warnings that `~/Library/org.swift.swiftpm` isn't writable are expected
 
 ### Tool Priorities
 Proactively use tools and skills:

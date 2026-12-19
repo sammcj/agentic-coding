@@ -165,7 +165,7 @@ REPORT = [
      % _CARRY_ABSTRACT, None),
     # "measured rather than guessed", "tested, not guessed": rigour asserted by contrast with a method nobody proposed.
     ("measured-not-guessed", r"(?i)\b(?:rather than|instead of|in place of)\s+(?:by\s+)?(?:guess(?:ed|es|ing|work)?|eyeball(?:ed|ing)?)\b", None),
-    ("measured-not-guessed", r"(?i)(?:,\s*(?:and\s+)?|\band\s+)(?:not|never)\s+(?:by\s+)?(?:guess(?:ed|ing|work)|eyeball(?:ed|ing))\b", None),
+    ("measured-not-guessed", r"(?i)(?:,\s*(?:and\s+)?not|,\s*never|\band\s+not)\s+(?:by\s+)?(?:guess(?:ed|ing|work)|eyeball(?:ed|ing))\b", None),
     ("measured-not-guessed", r"(?i)\bguess(?:ed|ing|work)?,?\s+(?:rather than|instead of|not)\s+(?:measur|test|check|verif|count|benchmark|profil)\w*", None),
     # "multiple names for some of these things": a referent the reader cannot resolve. "some of these" only where it
     # stands as a pronoun, so "some of these files" is left alone.
@@ -410,10 +410,12 @@ def scan_spans(text, *rulesets):
                 if not _in_code(m.start(), spans):
                     seen.setdefault(m.start(), (m.end(), name, " ".join(m.group(0).split())))
     # Drop a hit whose span sits inside another's: "marks a pivotal moment" and "pivotal" are one edit, and reporting
-    # both spends two lines and two counts.
+    # both spends two lines and two counts. A possible container is a read and may be kept, so a plain hit inside it
+    # ("robust" in a "Robust by design" heading) survives.
     out = []
     for off, (end, name, hit) in sorted(seen.items()):
-        if any(a <= off and end <= b for a, (b, _, _) in seen.items() if a != off):
+        if any(a <= off and end <= b and (outer not in POSSIBLE or name in POSSIBLE)
+               for a, (b, outer, _) in seen.items() if a != off):
             continue
         out.append((off, end, name, hit))
     tally = {}

@@ -2,7 +2,7 @@
 
 ACE Music V1 Flash writes a complete song (up to 600 seconds, 48 kHz stereo, about 30 sung languages or instrumental) from a **description** and optional **lyrics**. The HTTP API and ComfyUI call the description `caption`. It takes a plain paragraph or a tag list, so MiniMax Music 3's labelled caption fields do not belong here. There is no negative prompt.
 
-Checked against the ACE Music app and `acemusic` 0.3.1 source on 2026-12-18, and audio.cpp's `main` branch and ComfyUI's native nodes on 2026-12-16. Items marked _reported_ come from users' issues rather than the official docs.
+Checked against the ACE Music app and `acemusic` 0.3.2 source on 2026-12-18, and audio.cpp's `main` branch and ComfyUI's native nodes on 2026-12-16. Items marked _reported_ come from users' issues rather than the official docs.
 
 ## Contents
 
@@ -64,7 +64,7 @@ Work from the user's ACE Music app when it's installed. Its `acemusic` CLI lists
 A="/Applications/ACE Music.app/Contents/MacOS/acemusic"; [ -x "$A" ] || A="$(command -v acemusic)"; R="$HOME/git/ACE-Music-V1-Flash"
 [ -d "$R/.git" ] || git clone -q --depth 2 https://github.com/ACE-Music/ACE-Music-V1-Flash.git "$R"
 if [ -n "$A" ]; then T="v$("$A" --version | awk '{print $2}')"; git -C "$R" fetch -q --depth 1 origin tag "$T"; else T=HEAD; git -C "$R" pull -q --ff-only; fi
-echo "Source: $T"; [ "$(git -C "$R" rev-parse --verify -q "$T:docs/PROMPTING.md")" = 8ebd63a4942fdac5ad98bbacb19b568bdd2036ac ] || echo "PROMPTING.md has changed or is missing"
+echo "Source: $T"; [ "$(git -C "$R" rev-parse --verify -q "$T:docs/PROMPTING.md")" = d87a40d0b5b4f412a202f29b23edda4038d9b131 ] || echo "PROMPTING.md has changed or is missing"
 ```
 
 2. Before drafting, list the official examples in a similar style, then read the closest one or two:
@@ -203,17 +203,18 @@ Raw second-wave black metal, 180 BPM in 6/8. Harsh, high-pitched male vocals, sh
 
 ### Underground hip-hop
 
-Grimy early-1990s boom-bap with rapped verses works well, with one rapper or with a man and a woman. That comes from two listening tests of the same song. The official rap examples are mostly pop rap, trap and gospel.
+Grimy early-1990s boom-bap with rapped verses works well, with one rapper or with a man and a woman. That comes from listening tests of two songs, with two versions of one and three of the other. The official rap examples are mostly pop rap, trap and gospel.
 
-- Put `Male Rap` or `Female Rap` in every vocal tag, as the official examples do, with the voice before it and the flow or beat after it: `[Verse 1 - Gruff Deep Male Rap, Dusty Boom-Bap Drums, Detuned Piano Loop]`, `[Verse 2 - Raspy High-Pitched Female Rap, Off-Beat Flow, Loop Drops Out and Returns]`, `[Verse 4 - Male and Female Rap Trading Lines, Shouted Female Ad-libs, Drums and Bass Only]`.
+- Put `Male Rap` or `Female Rap` in every vocal tag, as the official examples do, with the voice before it and the flow or beat after it: `[Verse 1 - Gruff Deep Male Rap, Dusty Boom-Bap Drums, Detuned Piano Loop]`, `[Verse 2 - Husky Raspy Grown Woman, Hard Smoky Female Rap, Wild Off-Beat Flow, Loop Drops Out and Returns]`, `[Verse 4 - Male and Female Rap Trading Lines, Shouted Female Ad-libs, Drums and Bass Only]`.
 - **For two voices, use a man and a woman.** That gave separate rappers. Three men, each described differently in the description and the tags, came out as one voice. Say who takes which part in the description as well: "taking separate verses and then trading lines".
-- Write one line per bar, about 9-13 syllables at 90 BPM, and put ad-libs in parentheses: `Smoke on the east side (look up!), wind on the turn`.
+- **Describe the woman as grown, with a mid-range voice.** In one song, "raspy, high-pitched woman", with lyrics that mentioned a kid, came out sounding like a child. Her median pitch on the separated vocal rose from 251 Hz to 278 Hz, and the top of her range to 320 Hz. "Husky, raspy grown woman with a hard, smoky mid-range voice", in the description and her verse tag, brought her back to 257 Hz and gave the best of three versions by ear. Keep words like "kid" and cute ad-libs out of her verse.
+- Write one line per bar, about 8-11 syllables at 90 BPM, so the rapper can breathe at the end of each bar. Lines averaging 14 syllables sounded breathless. Put ad-libs in parentheses: `Smoke on the east side (look up!), wind on the turn`.
 - Use scratches, film dialogue and bare-drum breaks between verses instead of a hook.
 
-The tested duo description, also used as the plan's caption, with `bpm: 90`, `keyscale: D minor`, `timesignature: 4` and `duration: 165`. For one rapper, replace its duo sentence with a single voice:
+The duo description, with the voice wording from the best version, also used as the plan's caption, with `bpm: 90`, `keyscale: D minor`, `timesignature: 4` and `duration: 165`. For one rapper, replace its duo sentence with a single voice:
 
 ```text
-Grimy underground East Coast hip-hop, early 1990s basement sound, 90 BPM in 4/4. Male and female rap duo: a gruff, deep baritone man and a raspy, high-pitched woman with a wild, off-beat flow, taking separate verses and then trading lines, close and dry. Swung boom-bap drums cut from dusty breakbeats, hard cracking snare, detuned piano loop, eerie chopped soul strings, rumbling bass, record scratches and old martial-arts film atmosphere. Sparse, menacing and raw, with the loop dropping out under the voices. Gritty sampler texture, vinyl crackle, narrow murky mix.
+Grimy underground East Coast hip-hop, early 1990s basement sound, 90 BPM in 4/4. Male and female rap duo: a gruff, deep baritone man with a laid-back, unhurried flow and a husky, raspy grown woman with a hard, smoky mid-range voice and a wild, off-beat flow, taking separate verses and then trading lines, close and dry. Swung boom-bap drums cut from dusty breakbeats, hard cracking snare, detuned piano loop, eerie chopped soul strings, rumbling bass, record scratches and old martial-arts film atmosphere. Sparse, menacing and raw, with the loop dropping out under the voices. Gritty sampler texture, vinyl crackle, narrow murky mix.
 ```
 
 ## Length
